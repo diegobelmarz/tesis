@@ -1,0 +1,570 @@
+<title>Costos de reposición SISS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Herramienta de trabajo: controles arriba, resultados en secciones, base editable al final. Neutros con sesgo azul (agua). */
+:root {
+  --bg: #f6f8fa; --panel: #ffffff; --fg: #15202b; --muted: #5b6875; --line: #dde3ea; --grid: #edf0f4; --axis: #c3ccd6;
+  --accent: #1d5f8c; --accent-soft: #e3eef6; --ok: #0a7d2c; --warn: #9a6200; --bad: #c0392b;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647; --obs: #15202b;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1419; --panel: #171e26; --fg: #e8edf2; --muted: #9aa7b4; --line: #2a3440; --grid: #222b35; --axis: #3d4957;
+  --accent: #6fb3e6; --accent-soft: #1b2d3c; --ok: #53c556; --warn: #f2b84b; --bad: #ef7a6c;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263; --obs: #e8edf2;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1419; --panel: #171e26; --fg: #e8edf2; --muted: #9aa7b4; --line: #2a3440; --grid: #222b35; --axis: #3d4957;
+  --accent: #6fb3e6; --accent-soft: #1b2d3c; --ok: #53c556; --warn: #f2b84b; --bad: #ef7a6c;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263; --obs: #e8edf2;
+  color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1 { font-family: var(--font-head); font-weight: 600; font-size: clamp(24px, 3.4vw, 34px); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-family: var(--font-head); font-weight: 600; font-size: 19px; margin: 0; text-wrap: balance; }
+h3 { font-size: 14px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.lede { font-size: 16px; max-width: 70ch; }
+.lede b, .num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.eyebrow { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+header { display: grid; gap: 10px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+nav.toc a { color: var(--accent); text-decoration: none; }
+nav.toc a:hover { text-decoration: underline; }
+.controls { z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+@media (min-width: 760px) { .controls { position: sticky; top: env(safe-area-inset-top, 0px); } }
+.field { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 0; padding: 6px 11px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--panel); }
+select, input[type="number"] { font: inherit; font-size: 13px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.status { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 12px; border: 1px solid var(--line); background: var(--panel); }
+.pill.warn { border-color: var(--warn); color: var(--warn); }
+.pill.ok { border-color: var(--ok); color: var(--ok); }
+section { display: grid; gap: 12px; scroll-margin-top: 90px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.grid5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.chart { position: relative; min-height: 220px; min-width: 0; }
+.chart svg { display: block; overflow: visible; }
+.chart .gl line { stroke: var(--grid); }
+.chart .ax path, .chart .ax line { stroke: var(--axis); }
+.chart .ax text, .chart text.lbl { fill: var(--muted); font-size: 11.5px; font-family: var(--font-ui); }
+.chart text.val { fill: var(--fg); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.chart .ref { stroke: var(--muted); stroke-dasharray: 3 3; }
+.tip { position: absolute; z-index: 3; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.14); border-radius: 8px; padding: 7px 9px; font-size: 12px; display: grid; gap: 2px; min-width: 180px; }
+.tip[hidden] { display: none; }
+.tip .h { color: var(--muted); }
+.tip .r { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
+.tip b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.sq { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--muted); font-weight: 500; font-size: 12px; vertical-align: bottom; }
+td.cell-warn { color: var(--warn); }
+td.cell-bad { color: var(--bad); font-weight: 600; }
+td.cell-ok { color: var(--ok); }
+.ed input[type="number"] { width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
+.ed input.changed { border-color: var(--accent); background: var(--accent-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { font: inherit; font-size: 13px; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+details.notes { font-size: 13px; color: var(--muted); max-width: 80ch; }
+details.notes summary { cursor: pointer; color: var(--fg); font-weight: 500; }
+details.notes dl { display: grid; gap: 4px; margin: 10px 0 0; }
+details.notes dt { color: var(--fg); font-weight: 600; margin-top: 6px; }
+details.notes dd { margin: 0; }
+.loading { color: var(--muted); font-size: 13px; padding: 30px 0; }
+@media (prefers-reduced-motion: no-preference) { .btn, .seg button { transition: background-color .15s ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Memoria SISS · Etapa económica</span>
+    <h1>Costos de reposición y fallas en cinco concesionarias</h1>
+    <p class="lede" id="lede">Cargando las trayectorias de la red (1,1 MB)…</p>
+    <nav class="toc" aria-label="Secciones">
+      <a href="#vp">Valor presente</a><a href="#anual">Costo anual</a><a href="#equilibrio">Costo de equilibrio</a>
+      <a href="#rentabilidad">Rentabilidad</a><a href="#colapso">Criterios de colapso</a><a href="#base">Base de costos</a>
+    </nav>
+  </header>
+
+  <div class="controls" id="controles">
+    <div class="field">Costo por falla u obstrucción
+      <div class="seg" id="c-nivel" role="group" aria-label="Costo por evento">
+        <button type="button" data-v="bajo">Bajo</button><button type="button" data-v="base">Base</button><button type="button" data-v="alto">Alto</button>
+      </div></div>
+    <label class="field" for="c-curva">Curva de falla
+      <select id="c-curva"><option value="base">Base (piso 0,87 %, acotada)</option><option value="alto">Alta (solo piso)</option><option value="piso0.5">Piso 0,5 %</option><option value="piso1.4">Piso 1,4 %</option></select></label>
+    <div class="field">Horizonte
+      <div class="seg" id="c-h" role="group" aria-label="Horizonte"><button type="button" data-v="50">50 años</button><button type="button" data-v="75">75 años</button></div></div>
+    <div class="status" id="estado-bd"><span class="pill" id="pill-bd">Valores oficiales</span><span id="nota-r"></span></div>
+  </div>
+
+  <section id="vp">
+    <h2>Valor presente por escenario</h2>
+    <p class="muted small">Cinco empresas, agua potable y aguas servidas. CAPEX = km repuestos × costo por metro (PR032). OPEX = fallas × costo por evento, más la multa esperada por evento en el panel «con multas». Descuento real anual: <span id="r-txt" class="num">7 %</span>.</p>
+    <div class="legend"><span><i class="sq" style="background:var(--s1)"></i>CAPEX (reposición)</span><span><i class="sq" style="background:var(--s2)"></i>OPEX (reparaciones y multas)</span></div>
+    <div class="two">
+      <div class="card"><h3>Sin multas</h3><div class="chart" id="vp-sin"></div></div>
+      <div class="card"><h3>Con multas</h3><div class="chart" id="vp-con"></div></div>
+    </div>
+    <div class="card"><h3>Por empresa, agua potable + aguas servidas (MM UF)</h3><div class="tw"><table id="vp-tabla"></table></div></div>
+  </section>
+
+  <section id="anual">
+    <h2>Costo anual</h2>
+    <div class="actions">
+      <label class="field" for="a-emp">Empresa<select id="a-emp"><option value="todas">Las 5 empresas</option></select></label>
+      <label class="field" for="a-comp">Componente<select id="a-comp"><option value="costo">Total (OPEX + CAPEX)</option><option value="capex">CAPEX</option><option value="opex">OPEX</option></select></label>
+      <div class="field">Multas<div class="seg" id="a-mul" role="group" aria-label="Multas"><button type="button" data-v="0">Sin</button><button type="button" data-v="1">Con</button></div></div>
+    </div>
+    <div class="card"><div class="legend" id="leg-esc"></div><div class="chart" id="anual-chart"></div><p class="muted small">Miles de UF por año, sin descontar.</p></div>
+  </section>
+
+  <section id="equilibrio">
+    <h2>Costo de equilibrio</h2>
+    <p class="muted small">Cuánto tendría que costar cada falla (u obstrucción) para que reponer preventivamente fuera la política de costo mínimo, a la tasa observada de cada empresa (serie SISS 0209, promedio 2023-2025) o a la tarifaria de 1,33 % anual. «Veces» compara con el costo por evento vigente.</p>
+    <div class="card"><div class="tw"><table id="eq-tabla"></table></div></div>
+  </section>
+
+  <section id="rentabilidad">
+    <h2>Rentabilidad proyectada</h2>
+    <div class="actions"><div class="field">Multas<div class="seg" id="r-mul" role="group" aria-label="Multas"><button type="button" data-v="0">Sin</button><button type="button" data-v="1">Con</button></div></div></div>
+    <p class="muted small">ROA = resultado operacional / activos. Tendencia + delta: ingresos, resultado y activos de 2025 (series SISS) crecen con el volumen facturado; se resta el aumento del OPEX respecto del primer año y la depreciación en 75 años del CAPEX que excede la reposición actual.</p>
+    <div class="legend" id="leg-esc2"></div>
+    <div class="grid5" id="roa-grid"></div>
+  </section>
+
+  <section id="colapso">
+    <h2>Criterios de colapso</h2>
+    <div class="card">
+      <h3>A. Cruce de costos acumulados</h3>
+      <p class="muted small">Año en que el costo acumulado de la estrategia inercial o reactiva supera al de la preventiva. «Desde el inicio»: ya es más cara el primer año. «No ocurre»: no la supera antes de 2100.</p>
+      <div class="actions">
+        <label class="field" for="ca-ine">Estrategia inercial o reactiva<select id="ca-ine">
+          <option value="sin_reposicion">Sin reposición</option><option value="bajo_05">Bajo (0,5 %)</option>
+          <option value="promedio_riesgo" selected>Promedio 2023-2025 (riesgo)</option><option value="promedio_edad">Promedio 2023-2025 (edad)</option></select></label>
+        <div class="field">Acumulado<div class="seg" id="ca-desc" role="group" aria-label="Acumulado"><button type="button" data-v="0">Sin descontar</button><button type="button" data-v="1">Descontado</button></div></div>
+      </div>
+      <div class="tw"><table id="ca-tabla"></table></div>
+    </div>
+    <div class="card">
+      <h3>B. Umbral de rentabilidad</h3>
+      <p class="muted small">Primer año con ROA bajo el umbral. 0 %: pérdida operacional; 4 %: rentabilidad que algunas empresas califican de insuficiente; 7 %: tasa de costo de capital de la empresa modelo.</p>
+      <div class="actions"><div class="field">Umbral de ROA<div class="seg" id="cb-u" role="group" aria-label="Umbral"><button type="button" data-v="0">0 %</button><button type="button" data-v="0.01">1 %</button><button type="button" data-v="0.04">4 %</button><button type="button" data-v="0.07">7 %</button></div></div></div>
+      <div class="tw"><table id="cb-tabla"></table></div>
+    </div>
+  </section>
+
+  <section id="base">
+    <h2>Base de costos</h2>
+    <p class="muted small">Valores de <code>db/costos.sqlite</code> (PR032001, comunicaciones de la SISS, series 0801, 0403 y 0424). Cambia una celda y todo se recalcula al instante en tu vista; «Guardar para todos» deja la base cambiada para quienes abran esta página.</p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="b-guardar" disabled>Guardar para todos</button>
+      <button type="button" class="btn" id="b-descartar" disabled>Descartar mis cambios</button>
+      <button type="button" class="btn" id="b-oficial">Volver a los valores oficiales</button>
+      <span class="small muted" id="b-msg" role="status"></span>
+    </div>
+    <div class="two">
+      <div class="card ed"><h3>Costo de reposición (UF por metro)</h3><div class="tw"><table id="e-rep"></table></div><p class="muted small">PR032001: obras terminadas de 48 m o más, ponderadas por longitud.</p></div>
+      <div class="card ed"><h3>Costo por evento (UF)</h3><div class="tw"><table id="e-falla"></table></div><p class="muted small">AS = (1 − p) × limpieza + p × colapso.</p></div>
+      <div class="card ed"><h3>Multa esperada por evento (UF)</h3><div class="tw"><table id="e-multa"></table></div><p class="muted small">UTA de calidad de servicio × 21 UF/UTA, repartidas por clientes-hora y divididas por los eventos observados.</p></div>
+      <div class="card ed"><h3>Parámetros</h3><div class="tw"><table id="e-par"></table></div></div>
+    </div>
+    <div class="card"><h3>Últimos guardados</h3><div id="historial" class="small muted">Aún no hay cambios guardados en la base compartida.</div></div>
+  </section>
+
+  <details class="notes" id="notas">
+    <summary>Escenarios, supuestos y límites</summary>
+    <dl>
+      <dt>Escenarios</dt><dd>Sin reposición; 0,5 % y 1 % anual; promedio 2023-2025 de cada empresa, reponiendo primero lo de más riesgo o lo más antiguo; tarifario, 1,33 % anual; necesidad por edad, todo lo que cumple 75 años; costo mínimo, la reposición que minimiza el valor presente de reparar más reponer.</dd>
+      <dt>Costo mínimo</dt><dd>Programación dinámica por cohorte; la decisión depende solo de la razón costo por evento / costo por metro, y aquí se interpola entre 17 razones precalculadas con descuento de 7 %. Con otra tasa queda aproximado. Las curvas de piso 0,5 % y 1,4 % no tienen esa grilla.</dd>
+      <dt>Trayectorias</dt><dd>Fallas esperadas y km repuestos por año salen de la simulación física de la memoria (binomial negativa por cohorte); no cambian al editar costos, salvo en el costo mínimo.</dd>
+      <dt>Rentabilidad</dt><dd>No incluye cambios de tarifa: el regulador podría reconocer la reposición adicional en la tarifa, lo que este cálculo no hace.</dd>
+    </dl>
+  </details>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+(() => {
+const ESC = ['sin_reposicion', 'bajo_05', 'promedio_riesgo', 'promedio_edad', 'uno_pct', 'tarifario', 'necesidad_75', 'costo_minimo'];
+const FIJOS = ESC.slice(0, 7);
+const NOM = { sin_reposicion: 'Sin reposición', bajo_05: 'Bajo (0,5 %)', promedio_riesgo: 'Promedio 2023-2025 (riesgo)', promedio_edad: 'Promedio 2023-2025 (edad)',
+  uno_pct: '1 % anual', tarifario: 'Tarifario (1,33 %)', necesidad_75: 'Necesidad por edad (75 años)', costo_minimo: 'Costo mínimo' };
+const CORTO = { ...NOM, promedio_riesgo: 'Promedio (riesgo)', promedio_edad: 'Promedio (edad)', necesidad_75: 'Necesidad 75 años', tarifario: 'Tarifario 1,33 %' };
+const COL = (e) => 'var(--s' + (ESC.indexOf(e) + 1) + ')';
+const INERC = ['sin_reposicion', 'bajo_05', 'promedio_riesgo', 'promedio_edad'];
+const PREV = ['necesidad_75', 'uno_pct', 'tarifario', 'costo_minimo'];
+const L = d3.formatLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['$', ''] });
+const f0 = L.format(',.0f'), f1 = L.format(',.1f'), f2 = L.format(',.2f'), pc1 = (v) => L.format(',.1f')(100 * v) + ' %';
+const $ = (id) => document.getElementById(id);
+const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+
+let D = null, OFI = null, base = null, compartida = null, dirty = false;
+const op = { nivel: 'base', curva: 'base', H: 50, amul: 0, rmul: 0, cadesc: 0, cbu: 0 };
+
+// ---------- base editable ----------
+const copia = (x) => JSON.parse(JSON.stringify(x));
+function desdeOficial() {
+  const b = OFI; const par = Object.fromEntries(b.parametros.map((r) => [r.parametro, r.valor]));
+  return { costo_reposicion: b.costo_reposicion.map((r) => ({ empresa: r.empresa, red: r.red, uf_m: r.uf_m })),
+    costo_falla: b.costo_falla.map((r) => ({ red: r.red, evento: r.evento, uf_bajo: r.uf_bajo, uf_base: r.uf_base, uf_alto: r.uf_alto })),
+    multas: b.multas.map((r) => ({ empresa: r.empresa, uf_por_falla_AP: r.uf_por_falla_AP, uf_por_obstruccion_AS: r.uf_por_obstruccion_AS })),
+    parametros: { r_descuento: par.r_descuento, p_colapso_AS: par.p_colapso_AS, vida_contable: par.vida_contable } };
+}
+function valida(x) {
+  try { return Array.isArray(x.costo_reposicion) && Array.isArray(x.costo_falla) && Array.isArray(x.multas) && x.parametros && isFinite(x.parametros.r_descuento); } catch { return false; }
+}
+
+// ---------- cálculo (copia de modelo/calculo.py) ----------
+function unitarios(nivel, multas) {
+  const p = base.parametros.p_colapso_AS;
+  const cf = (red, ev) => base.costo_falla.find((r) => r.red === red && r.evento === ev)['uf_' + nivel];
+  const cev = { AP: cf('AP', 'reparacion_falla'), AS: (1 - p) * cf('AS', 'limpieza_obstruccion') + p * cf('AS', 'colapso_colector') };
+  const u = {};
+  for (const r of base.costo_reposicion) {
+    const mu = base.multas.find((m) => m.empresa === r.empresa);
+    const m = multas ? (r.red === 'AP' ? mu.uf_por_falla_AP : mu.uf_por_obstruccion_AS) : 0;
+    u[r.empresa + '|' + r.red] = { cev: cev[r.red], m, crep: r.uf_m, k: (cev[r.red] + m) / r.uf_m };
+  }
+  return u;
+}
+function interpK(g, k) {
+  const ks = Object.keys(g).sort((a, b) => a - b), kv = ks.map(Number);
+  if (k <= kv[0]) return g[ks[0]];
+  if (k >= kv[kv.length - 1]) return g[ks[ks.length - 1]];
+  const i = kv.findIndex((v) => v >= k); const w = (Math.log(k) - Math.log(kv[i - 1])) / (Math.log(kv[i]) - Math.log(kv[i - 1]));
+  const a = g[ks[i - 1]], b = g[ks[i]];
+  return { fallas: a.fallas.map((v, j) => (1 - w) * v + w * b.fallas[j]), km_rep: a.km_rep.map((v, j) => (1 - w) * v + w * b.km_rep[j]) };
+}
+function anual(multas) {
+  const u = unitarios(op.nivel, multas); const F = D.fisico[op.curva], G = D.costo_minimo[op.curva]; const T = D.meta.T;
+  const r = base.parametros.r_descuento; const desc = d3.range(T).map((t) => Math.pow(1 + r, -t));
+  const A = {};
+  for (const red of D.meta.redes) for (const e of D.meta.empresas) {
+    const c = u[e + '|' + red]; if (!c) continue;
+    const tr = {}; for (const s of FIJOS) tr[s] = F[red][e][s];
+    if (G) tr.costo_minimo = interpK(G[red][e], c.k);
+    for (const [s, x] of Object.entries(tr)) {
+      const rep = x.fallas.map((f) => f * c.cev), mul = x.fallas.map((f) => f * c.m), capex = x.km_rep.map((k) => k * 1000 * c.crep);
+      A[e + '|' + red + '|' + s] = { e, red, s, fallas: x.fallas, km_rep: x.km_rep, rep, mul, capex, costo: rep.map((v, j) => v + mul[j] + capex[j]) };
+    }
+  }
+  return { A, desc };
+}
+function vp(R, H) {
+  const out = {};
+  for (const x of Object.values(R.A)) {
+    let o = 0, c = 0; for (let t = 0; t < H; t++) { o += (x.rep[t] + x.mul[t]) * R.desc[t]; c += x.capex[t] * R.desc[t]; }
+    out[x.e + '|' + x.red + '|' + x.s] = { e: x.e, red: x.red, s: x.s, opex: o, capex: c, total: o + c };
+  }
+  return out;
+}
+function suma(arrs) { const n = arrs[0].length; const o = new Array(n).fill(0); for (const a of arrs) for (let i = 0; i < n; i++) o[i] += a[i]; return o; }
+function rentab(R) {
+  const fin = Object.fromEntries(OFI.financiero_2025.map((r) => [r.empresa, r])); const vida = base.parametros.vida_contable || 75; const T = D.meta.T;
+  const out = {};
+  const esc = Object.keys(R.A).map((k) => k.split('|')[2]).filter((v, i, a) => a.indexOf(v) === i);
+  for (const e of D.meta.empresas) {
+    const ref = suma(D.meta.redes.map((red) => R.A[e + '|' + red + '|promedio_riesgo'].capex))[0];
+    const B = fin[e];
+    for (const s of esc) {
+      const xs = D.meta.redes.map((red) => R.A[e + '|' + red + '|' + s]).filter(Boolean); if (!xs.length) continue;
+      const opx = suma(xs.map((x) => x.rep.map((v, i) => v + x.mul[i]))), cap = suma(xs.map((x) => x.capex));
+      let cum = 0, cumdep = 0; const roa = [], caja = [];
+      for (let t = 0; t < T; t++) {
+        const G = Math.pow(1 + B.crec_volumen, t + 1); const dOP = (opx[t] - opx[0]) / 1e6; const dCX = (cap[t] - ref) / 1e6;
+        cum += dCX; const ddep = cum / vida; cumdep += ddep;
+        const act = B.activos * G + cum - cumdep, ro = B.resultado_explotacion * G - dOP - ddep, ing = B.ingresos * G;
+        roa.push(ro / act); caja.push((B.ebitda * G - dOP - cap[t] / 1e6) / ing);
+      }
+      out[e + '|' + s] = { e, s, roa, caja };
+    }
+  }
+  return out;
+}
+function equilibrio(multas) {
+  const G = D.costo_minimo[op.curva]; if (!G) return null;
+  const u = unitarios(op.nivel, multas); const H = op.H; const rows = [];
+  const obs = Object.fromEntries(OFI.tasa_reposicion_promedio.map((r) => [r.empresa + '|' + r.red, r.pct]));
+  for (const red of D.meta.redes) for (const e of D.meta.empresas) {
+    const km = D.fisico[op.curva][red][e].sin_reposicion.km[0];
+    const ks = Object.keys(G[red][e]).sort((a, b) => a - b), kv = ks.map(Number);
+    const tasa = ks.map((k) => 100 * d3.sum(G[red][e][k].km_rep.slice(0, H)) / H / km);
+    const c = u[e + '|' + red]; const fila = { red, e, actual: c.cev + c.m };
+    for (const [nom, meta] of [['obs', obs[e + '|' + red]], ['tar', 4 / 3]]) {
+      const i = tasa.findIndex((v) => v >= meta); let k = NaN;
+      if (i === 0) k = kv[0]; else if (i > 0) k = Math.exp(Math.log(kv[i - 1]) + (meta - tasa[i - 1]) / (tasa[i] - tasa[i - 1]) * (Math.log(kv[i]) - Math.log(kv[i - 1])));
+      fila[nom] = k * c.crep; fila[nom + '_x'] = k * c.crep / fila.actual; fila[nom + '_meta'] = meta;
+    }
+    rows.push(fila);
+  }
+  return rows;
+}
+function cruce(dif, anios) { if (dif[0] > 0) return 'desde el inicio'; const i = dif.findIndex((v) => v > 0); return i < 0 ? 'no ocurre' : String(anios[i]); }
+
+// ---------- gráficos ----------
+function ejes(svg, x, y, W, H, m, fy, nx) {
+  svg.append('g').attr('class', 'gl').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
+  const [a0, a1] = x.domain(); const paso = [5, 10, 20, 25].find((p) => (a1 - a0) / p <= nx) || 25;
+  const tv = d3.range(Math.ceil(a0 / paso) * paso, a1 + 1, paso);
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(tv).tickFormat(d3.format('d')).tickSizeOuter(0));
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(fy).tickSize(0).tickPadding(6)).call((g) => g.select('.domain').remove());
+}
+function lineas(box, series, opts) {
+  box.replaceChildren();
+  const pts = series.flatMap((s) => s.v); if (!pts.length) { box.append(el('p', 'Sin datos.', 'muted small')); return; }
+  const W = Math.max(260, box.clientWidth), H = opts.h || 240, fy = opts.fy || f0;
+  let lo = d3.min(pts), hi = d3.max(pts); if (opts.zero !== false) lo = Math.min(0, lo);
+  const y = d3.scaleLinear().domain([lo, hi === lo ? lo + 1 : hi]).nice(4);
+  const m = { t: 10, r: 10, b: 22, l: 10 + 7 * d3.max(y.ticks(4), (t) => fy(t).length) };
+  const anios = opts.anios; const x = d3.scaleLinear().domain(d3.extent(anios)).range([m.l, W - m.r]); y.range([H - m.b, m.t]);
+  const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', opts.label || '');
+  ejes(svg, x, y, W, H, m, fy, Math.max(2, Math.floor((W - m.l - m.r) / 56)));
+  if (opts.ref != null && opts.ref > y.domain()[0] && opts.ref < y.domain()[1]) svg.append('line').attr('class', 'ref').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(opts.ref)).attr('y2', y(opts.ref));
+  const ln = d3.line().x((d, i) => x(anios[i])).y((d) => y(d));
+  svg.append('g').selectAll('path').data(series).join('path').attr('fill', 'none').attr('stroke-width', 2).attr('stroke-linejoin', 'round').style('stroke', (s) => s.c).attr('d', (s) => ln(s.v));
+  const tip = el('div', null, 'tip'); tip.hidden = true; box.append(tip);
+  const guia = svg.append('line').attr('class', 'ref').attr('y1', m.t).attr('y2', H - m.b).style('opacity', 0); const dots = svg.append('g');
+  const fuera = () => { tip.hidden = true; guia.style('opacity', 0); dots.selectAll('circle').remove(); };
+  svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.b).attr('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const a = Math.round(x.invert(d3.pointer(ev)[0])); const i = anios.indexOf(a); if (i < 0) return fuera();
+      guia.attr('x1', x(a)).attr('x2', x(a)).style('opacity', 1);
+      const vals = series.map((s) => ({ s, v: s.v[i] })).filter((d) => d.v != null).sort((p, q) => q.v - p.v);
+      dots.selectAll('circle').data(vals).join('circle').attr('r', 4).attr('cx', x(a)).attr('cy', (d) => y(d.v)).style('fill', (d) => d.s.c).style('stroke', 'var(--panel)').attr('stroke-width', 2);
+      tip.replaceChildren(el('div', String(a), 'h'));
+      for (const d of vals) { const r = el('div', null, 'r'); const sw = el('i', null, 'sw'); sw.style.background = d.s.c; r.append(sw, el('span', d.s.n), el('b', (opts.ft || fy)(d.v))); tip.append(r); }
+      tip.hidden = false; const tw = tip.offsetWidth; let left = x(a) + 12; if (left + tw > W) left = x(a) - 12 - tw; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '0px';
+    }).on('pointerleave', fuera);
+}
+function barras(box, filas, orden) {
+  box.replaceChildren();
+  const W = Math.max(260, box.clientWidth), rowH = 30, m = { t: 4, r: 54, b: 22, l: 0 };
+  const lab = (s) => CORTO[s];
+  const tmp = d3.select(box).append('svg').attr('width', 10).attr('height', 10);
+  const lw = d3.max(orden, (s) => { const t = tmp.append('text').attr('class', 'lbl').style('font-size', '11.5px').text(lab(s)); const w = t.node().getComputedTextLength(); t.remove(); return w; }) || 120;
+  tmp.remove(); m.l = Math.min(lw + 10, W * 0.45);
+  const H = m.t + m.b + rowH * orden.length;
+  const max = d3.max(filas, (f) => f.total) || 1;
+  const x = d3.scaleLinear().domain([0, max]).nice(4).range([m.l, W - m.r]); const y = d3.scaleBand().domain(orden).range([m.t, H - m.b]).padding(0.28);
+  const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Valor presente por escenario, MM UF');
+  svg.append('g').attr('class', 'gl').selectAll('line').data(x.ticks(4)).join('line').attr('x1', x).attr('x2', x).attr('y1', m.t).attr('y2', H - m.b);
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4).tickFormat(f0).tickSizeOuter(0));
+  svg.append('g').selectAll('text').data(orden).join('text').attr('class', 'lbl').attr('x', m.l - 8).attr('y', (s) => y(s) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .style('font-size', '11.5px').text(lab).each(function (s) { const w = this.getComputedTextLength(); if (w > m.l - 10) d3.select(this).text(lab(s).slice(0, Math.floor((m.l - 10) / 6.5)) + '…'); });
+  const by = Object.fromEntries(filas.map((f) => [f.s, f]));
+  const g = svg.append('g');
+  for (const s of orden) {
+    const f = by[s]; if (!f) continue; const yy = y(s), h = y.bandwidth();
+    g.append('rect').attr('x', x(0)).attr('y', yy).attr('width', Math.max(0, x(f.capex) - x(0))).attr('height', h).style('fill', 'var(--s1)');
+    g.append('rect').attr('x', x(f.capex) + (f.capex > 0 ? 1 : 0)).attr('y', yy).attr('width', Math.max(0, x(f.capex + f.opex) - x(f.capex) - (f.capex > 0 ? 1 : 0))).attr('height', h).attr('rx', 3).style('fill', 'var(--s2)');
+    g.append('text').attr('class', 'val').attr('x', x(f.total) + 6).attr('y', yy + h / 2).attr('dy', '0.35em').text(f1(f.total));
+  }
+}
+function leyendaEsc(id, lista) {
+  const c = $(id); c.replaceChildren();
+  for (const s of lista) { const sp = el('span'); const sw = el('i', null, 'sw'); sw.style.background = COL(s); sp.append(sw, document.createTextNode(NOM[s])); c.append(sp); }
+}
+function tabla(t, cab, filas) {
+  t.replaceChildren(); const th = t.createTHead().insertRow();
+  for (const h of cab) { const c = el('th', h); c.scope = 'col'; th.append(c); }
+  const tb = t.createTBody();
+  for (const f of filas) { const tr = tb.insertRow(); for (const v of f) { const td = tr.insertCell(); if (v && typeof v === 'object') { td.textContent = v.t; if (v.c) td.className = v.c; } else td.textContent = v; } }
+}
+
+// ---------- render ----------
+let R0, R1;
+function render() {
+  if (!D) return;
+  const tieneCM = !!D.costo_minimo[op.curva];
+  const esc = tieneCM ? ESC : FIJOS;
+  R0 = anual(false); R1 = anual(true);
+  const r = base.parametros.r_descuento; $('r-txt').textContent = L.format(',.1f')(100 * r) + ' %';
+  $('nota-r').textContent = Math.abs(r - D.meta.r_costo_minimo) > 1e-9 && tieneCM ? 'Costo mínimo aproximado: se precalculó con 7 %.' : (!tieneCM ? 'Esta curva no tiene costo mínimo.' : '');
+  const V0 = vp(R0, op.H), V1 = vp(R1, op.H);
+  const tot = (V, s) => { const f = { s, opex: 0, capex: 0, total: 0 }; for (const v of Object.values(V)) if (v.s === s) { f.opex += v.opex / 1e6; f.capex += v.capex / 1e6; f.total += v.total / 1e6; } return f; };
+  const F0 = esc.map((s) => tot(V0, s)), F1 = esc.map((s) => tot(V1, s));
+  const orden = [...F0].sort((a, b) => a.total - b.total).map((f) => f.s);
+  barras($('vp-sin'), F0, orden); barras($('vp-con'), F1, orden);
+  // lede
+  const cm = tieneCM ? Object.values(R0.A).filter((x) => x.s === 'costo_minimo') : [];
+  const ceros = cm.filter((x) => d3.sum(x.km_rep.slice(0, op.H)) < 1).length;
+  const g = (s) => F0.find((f) => f.s === s);
+  const ld = $('lede'); ld.replaceChildren();
+  const b = (t) => el('b', t);
+  if (tieneCM) ld.append(`Con los costos vigentes, la política de costo mínimo es no reponer en `, b(`${ceros} de ${cm.length}`), ` combinaciones de empresa y red. `);
+  ld.append(`En valor presente a ${op.H} años, sin multas, reponer al ritmo de 2023-2025 cuesta `, b(f1(g('promedio_riesgo').total) + ' MM UF'),
+    `, la tasa tarifaria `, b(f1(g('tarifario').total) + ' MM UF'), ` y no reponer `, b(f1(g('sin_reposicion').total) + ' MM UF'), `.`);
+  // tabla por empresa: filas empresa × multas, columnas escenarios
+  const filas = [];
+  for (const e of D.meta.empresas) for (const [V, nm] of [[V0, 'sin'], [V1, 'con']]) {
+    const f = [e, nm === 'sin' ? 'Sin multas' : 'Con multas'];
+    for (const s of orden) f.push(f2((((V[e + '|AP|' + s] || {}).total || 0) + ((V[e + '|AS|' + s] || {}).total || 0)) / 1e6));
+    filas.push(f);
+  }
+  tabla($('vp-tabla'), ['Empresa', 'Multas', ...orden.map((s) => CORTO[s])], filas);
+  // anual
+  const R = op.amul ? R1 : R0; const empA = $('a-emp').value; const comp = $('a-comp').value; const T = D.meta.T; const H = op.H;
+  const anios = d3.range(D.meta.anio_inicial, D.meta.anio_inicial + H);
+  const ser = esc.map((s) => {
+    const xs = Object.values(R.A).filter((x) => x.s === s && (empA === 'todas' || x.e === empA));
+    const v = suma(xs.map((x) => comp === 'capex' ? x.capex : comp === 'opex' ? x.rep.map((q, i) => q + x.mul[i]) : x.costo)).slice(0, H).map((q) => q / 1e3);
+    return { n: NOM[s], c: COL(s), v };
+  });
+  leyendaEsc('leg-esc', esc); lineas($('anual-chart'), ser, { anios, label: 'Costo anual por escenario, miles de UF', h: 260 });
+  // equilibrio
+  const E0 = equilibrio(false), E1 = equilibrio(true);
+  if (!E0) tabla($('eq-tabla'), ['Esta curva no tiene grilla de costo mínimo'], []);
+  else tabla($('eq-tabla'), ['Red', 'Empresa', 'Vigente sin multas', 'Equilibrio tasa observada', 'Veces', 'Equilibrio 1,33 %', 'Veces', 'Vigente con multas', 'Equilibrio 1,33 % con multas', 'Veces'],
+    E0.map((f, i) => { const h = E1[i]; const fx = (v) => isFinite(v) ? f0(v) : 'fuera de rango'; const vx = (v) => isFinite(v) ? f0(v) + '×' : '—';
+      return [f.red, f.e, f1(f.actual), fx(f.obs), vx(f.obs_x), fx(f.tar), vx(f.tar_x), f1(h.actual), fx(h.tar), vx(h.tar_x)]; }));
+  // rentabilidad
+  const RR = rentab(op.rmul ? R1 : R0); const RR0 = rentab(R0), RR1 = rentab(R1);
+  leyendaEsc('leg-esc2', esc);
+  const gr = $('roa-grid'); gr.replaceChildren();
+  for (const e of D.meta.empresas) {
+    const card = el('div', null, 'card'); card.append(el('h3', e)); const ch = el('div', null, 'chart'); ch.style.minHeight = '180px'; card.append(ch); gr.append(card);
+    lineas(ch, esc.filter((s) => RR[e + '|' + s]).map((s) => ({ n: NOM[s], c: COL(s), v: RR[e + '|' + s].roa.slice(0, H).map((q) => 100 * q) })),
+      { anios, h: 180, zero: false, fy: L.format(',.0f'), ft: (v) => L.format(',.1f')(v) + ' %', ref: 0, label: 'ROA proyectado de ' + e + ' por escenario' });
+  }
+  // colapso A
+  const ine = $('ca-ine').value; const dsc = !!op.cadesc; const aniosT = d3.range(D.meta.anio_inicial, D.meta.anio_inicial + T);
+  const filasA = [];
+  for (const e of D.meta.empresas) {
+    const fila = [e];
+    for (const Rk of [R0, R1]) for (const pre of PREV) {
+      if (pre === 'costo_minimo' && !tieneCM) { fila.push('—'); continue; }
+      const ci = suma(D.meta.redes.map((red) => Rk.A[e + '|' + red + '|' + ine].costo)), cp = suma(D.meta.redes.map((red) => Rk.A[e + '|' + red + '|' + pre].costo));
+      let acc = 0; const dif = ci.map((v, i) => (acc += (v - cp[i]) * (dsc ? Rk.desc[i] : 1)));
+      const t = cruce(dif, aniosT); fila.push({ t, c: t === 'no ocurre' ? '' : t === 'desde el inicio' ? 'cell-warn' : 'cell-bad' });
+    }
+    filasA.push(fila);
+  }
+  tabla($('ca-tabla'), ['Empresa', ...PREV.map((p) => NOM[p] + ' (sin multas)'), ...PREV.map((p) => NOM[p] + ' (con multas)')], filasA);
+  // colapso B
+  const u = op.cbu; const filasB = [];
+  for (const e of D.meta.empresas) {
+    const fila = [e];
+    for (const RRk of [RR0, RR1]) for (const s of ['promedio_riesgo', 'tarifario', 'necesidad_75']) {
+      const x = RRk[e + '|' + s]; const i = x.roa.findIndex((v) => v < u);
+      fila.push(i < 0 ? { t: 'no ocurre' } : { t: String(aniosT[i]) + (i === 0 ? ' (ya está bajo)' : ''), c: i === 0 ? 'cell-warn' : 'cell-bad' });
+    }
+    filasB.push(fila);
+  }
+  tabla($('cb-tabla'), ['Empresa', 'Promedio (sin multas)', 'Tarifario (sin multas)', 'Necesidad 75 (sin multas)', 'Promedio (con multas)', 'Tarifario (con multas)', 'Necesidad 75 (con multas)'], filasB);
+}
+
+// ---------- editor ----------
+function editor() {
+  const of = desdeOficial();
+  const inp = (val, ofi, set) => { const i = el('input'); i.type = 'number'; i.step = 'any'; i.min = '0'; i.value = String(+(+val).toFixed(4));
+    if (Math.abs(val - ofi) > 1e-9) i.classList.add('changed');
+    i.addEventListener('input', () => { const v = parseFloat(i.value); if (!isFinite(v) || v < 0) return; set(v); i.classList.toggle('changed', Math.abs(v - ofi) > 1e-9); marcarSucio(); programar(); }); return i; };
+  const t1 = $('e-rep'); t1.replaceChildren(); let h = t1.createTHead().insertRow(); for (const c of ['Empresa', 'AP', 'AS']) h.append(el('th', c)); let tb = t1.createTBody();
+  for (const e of D.meta.empresas) { const tr = tb.insertRow(); tr.insertCell().textContent = e;
+    for (const red of ['AP', 'AS']) { const r = base.costo_reposicion.find((x) => x.empresa === e && x.red === red), o = of.costo_reposicion.find((x) => x.empresa === e && x.red === red); tr.insertCell().append(inp(r.uf_m, o.uf_m, (v) => { r.uf_m = v; })); } }
+  const t2 = $('e-falla'); t2.replaceChildren(); h = t2.createTHead().insertRow(); for (const c of ['Evento', 'Bajo', 'Base', 'Alto']) h.append(el('th', c)); tb = t2.createTBody();
+  const nomEv = { reparacion_falla: 'Reparación de falla (AP)', limpieza_obstruccion: 'Limpieza de obstrucción (AS)', colapso_colector: 'Colapso de colector (AS)' };
+  for (const r of base.costo_falla) { const o = of.costo_falla.find((x) => x.evento === r.evento); const tr = tb.insertRow(); tr.insertCell().textContent = nomEv[r.evento] || r.evento;
+    for (const k of ['uf_bajo', 'uf_base', 'uf_alto']) tr.insertCell().append(inp(r[k], o[k], (v) => { r[k] = v; })); }
+  const t3 = $('e-multa'); t3.replaceChildren(); h = t3.createTHead().insertRow(); for (const c of ['Empresa', 'Por falla AP', 'Por obstrucción AS']) h.append(el('th', c)); tb = t3.createTBody();
+  for (const e of D.meta.empresas) { const r = base.multas.find((x) => x.empresa === e), o = of.multas.find((x) => x.empresa === e); const tr = tb.insertRow(); tr.insertCell().textContent = e;
+    for (const k of ['uf_por_falla_AP', 'uf_por_obstruccion_AS']) tr.insertCell().append(inp(r[k], o[k], (v) => { r[k] = v; })); }
+  const t4 = $('e-par'); t4.replaceChildren(); h = t4.createTHead().insertRow(); for (const c of ['Parámetro', 'Valor']) h.append(el('th', c)); tb = t4.createTBody();
+  for (const [k, n] of [['r_descuento', 'Tasa de descuento real (fracción)'], ['p_colapso_AS', 'Fracción de eventos AS que son colapso'], ['vida_contable', 'Vida contable de la reposición (años)']]) {
+    const tr = tb.insertRow(); tr.insertCell().textContent = n; tr.insertCell().append(inp(base.parametros[k], of.parametros[k], (v) => { base.parametros[k] = v; })); }
+}
+let tmr = null; const programar = () => { clearTimeout(tmr); tmr = setTimeout(render, 120); };
+function marcarSucio() { dirty = true; actualizarBotones(); }
+let puedeEditar = null, db = null, user = null, docRef = null;
+function actualizarBotones() {
+  $('b-guardar').disabled = !dirty || !docRef || puedeEditar === false;
+  $('b-descartar').disabled = !dirty;
+  const p = $('pill-bd');
+  if (dirty) { p.textContent = 'Cambios sin guardar (solo en tu vista)'; p.className = 'pill warn'; }
+  else if (compartida) { p.textContent = 'Base compartida'; p.className = 'pill ok'; }
+  else { p.textContent = 'Valores oficiales'; p.className = 'pill'; }
+}
+$('b-descartar').addEventListener('click', () => { base = copia(compartida || desdeOficial()); dirty = false; editor(); actualizarBotones(); render(); $('b-msg').textContent = ''; });
+$('b-oficial').addEventListener('click', () => { base = desdeOficial(); dirty = !!compartida; editor(); actualizarBotones(); render();
+  $('b-msg').textContent = compartida ? 'Valores oficiales cargados en tu vista. Guarda para dejarlos en la base compartida.' : ''; });
+$('b-guardar').addEventListener('click', async () => {
+  const btn = $('b-guardar'); btn.disabled = true; $('b-msg').textContent = 'Guardando…';
+  try {
+    const por = user ? await user.id() : null; const at = new Date().toISOString();
+    const doc = { ...copia(base), at, por };
+    await docRef.set(doc);
+    try { await db.collection('historial').add(doc); } catch (e) { /* el historial es secundario */ }
+    compartida = copia(base); dirty = false; $('b-msg').textContent = 'Guardado. Quienes abran la página verán estos costos.';
+  } catch (e) {
+    $('b-msg').textContent = e && e.code === 'invalid_argument' ? 'No se guardó: solo quienes pueden editar la página cambian la base compartida.' : 'No se guardó (' + ((e && e.code) || 'error') + '). Inténtalo de nuevo.';
+    if (e && e.code === 'invalid_argument') puedeEditar = false;
+  }
+  actualizarBotones();
+});
+
+// ---------- controles ----------
+function seg(id, key, conv) {
+  const box = $(id); const sync = () => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(conv(b.dataset.v) === op[key])));
+  box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { op[key] = conv(b.dataset.v); sync(); render(); })); sync();
+}
+seg('c-nivel', 'nivel', String); seg('c-h', 'H', Number); seg('a-mul', 'amul', Number); seg('r-mul', 'rmul', Number); seg('ca-desc', 'cadesc', Number); seg('cb-u', 'cbu', Number);
+$('c-curva').addEventListener('change', (e) => { op.curva = e.target.value; render(); });
+for (const id of ['a-emp', 'a-comp', 'ca-ine']) $(id).addEventListener('change', render);
+let anchoPrev = 0; new ResizeObserver(() => { const w = document.querySelector('.wrap').clientWidth; if (Math.abs(w - anchoPrev) > 4) { anchoPrev = w; programar(); } }).observe(document.querySelector('.wrap'));
+
+// ---------- historial ----------
+async function verHistorial(docs) {
+  const c = $('historial'); c.replaceChildren();
+  if (!docs.length) { c.textContent = 'Aún no hay cambios guardados en la base compartida.'; return; }
+  let nombres = {}; try { if (user) nombres = await user.profiles(docs.map((d) => d.por).filter(Boolean)); } catch {}
+  const ul = el('ul'); ul.style.margin = '0'; ul.style.paddingLeft = '18px';
+  for (const d of docs) { const f = new Date(d.at); const quien = (d.por && nombres[d.por] && nombres[d.por].name) || 'alguien';
+    ul.append(el('li', `${isNaN(f) ? '—' : f.toLocaleString('es-CL')} · ${quien}`)); }
+  c.append(ul);
+}
+
+// ---------- arranque ----------
+async function conectar() {
+  const cl = window.claude; if (!cl || !cl.use) { actualizarBotones(); return; }
+  try { [db, user] = await Promise.all([cl.use('db'), cl.use('user')]); } catch { db = null; }
+  if (!db) { $('b-msg').textContent = 'En esta vista no hay base compartida: se usan los valores oficiales.'; actualizarBotones(); return; }
+  try { puedeEditar = user ? await user.canEdit() : null; } catch { puedeEditar = null; }
+  if (puedeEditar === false) $('b-msg').textContent = 'Puedes probar cambios en tu vista; solo quienes editan la página los guardan para todos.';
+  docRef = db.doc('bd/vigente'); actualizarBotones();
+  const espera = setTimeout(() => { $('b-msg').textContent = 'La base compartida aún no responde; se muestran los valores oficiales.'; }, 10000);
+  docRef.onSnapshot((s) => {
+    if (!s.metadata.fromCache) clearTimeout(espera);
+    if (s.exists && valida(s.data())) { compartida = copia(s.data()); delete compartida.at; delete compartida.por; if (!dirty) { base = copia(compartida); editor(); render(); } }
+    actualizarBotones();
+  }, () => { clearTimeout(espera); $('b-msg').textContent = 'No se pudo leer la base compartida; se muestran los valores oficiales.'; });
+  db.collection('historial').orderBy('at', 'desc').limit(5).onSnapshot((q) => verHistorial(q.docs.map((d) => d.data())), () => {});
+}
+(async () => {
+  try {
+    const res = await fetch('datos/costos_datos.json'); if (!res.ok) throw new Error(res.status);
+    D = await res.json(); OFI = D.bd_oficial;
+  } catch (e) { $('lede').textContent = 'No se pudieron cargar las trayectorias de la red. Recarga la página.'; return; }
+  const sel = $('a-emp'); for (const e of D.meta.empresas) sel.append(new Option(e, e));
+  base = desdeOficial(); editor(); render(); actualizarBotones(); conectar();
+})();
+})();
+</script>

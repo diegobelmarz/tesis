@@ -1,0 +1,473 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.pf { display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.pf-head { display: grid; gap: var(--cds-gap-sm); max-width: 62rem; }
+.pf-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+.pf-lede { margin: 0; font-size: var(--cds-font-size-heading); line-height: 1.45; max-width: 60rem; }
+.pf-lede b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.pf-sub { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 62rem; }
+.pf-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md) var(--cds-gap-lg); align-items: end; }
+.pf-field { display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 0; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); }
+.pf-chip { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg);
+  background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.pf-chip[aria-pressed="false"] { color: var(--color-fg-muted); }
+.pf-chip[aria-pressed="false"] .pf-sw { opacity: 0.25; }
+.pf-chip:disabled { cursor: not-allowed; opacity: 0.45; }
+.pf-chip:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.pf-sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; flex: none; background: var(--color-fg); }
+.pf-legend-obs { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: 4px 4px; }
+.pf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.pf-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); display: grid; gap: 2px; min-width: 0; }
+.pf-tile-l { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pf-tile-v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.pf-section { display: grid; gap: var(--cds-gap-md); }
+.pf-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--cds-gap-lg); }
+.pf-grid-sm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--cds-gap-md); }
+.pf-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-xs); min-width: 0; }
+.pf-card h3, .pf-card h4 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.pf-card .pf-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pf-chart { position: relative; min-height: 210px; min-width: 0; }
+.pf-chart-sm { min-height: 160px; }
+.pf-chart-lg { min-height: 300px; }
+.pf-chart svg { display: block; overflow: visible; }
+.pf-chart .pf-gridl line { stroke: var(--cds-chart-grid); }
+.pf-chart .pf-axis path, .pf-chart .pf-axis line { stroke: var(--cds-chart-axis); }
+.pf-chart .pf-axis text, .pf-chart .pf-ref-t { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.pf-chart .pf-ref { stroke: var(--cds-chart-reference); stroke-dasharray: 3 3; }
+.pf-chart .pf-guide { stroke: var(--cds-chart-reference); }
+.pf-tip { position: absolute; z-index: 2; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover);
+  border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); display: grid; gap: 2px; min-width: 170px; }
+.pf-tip[hidden] { display: none; }
+.pf-tip-h { color: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+.pf-tip-r { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
+.pf-tip-r b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.pf-mat-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 6px; }
+.pf-mat-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.pf-mat-leg i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.pf-table-wrap { overflow-x: auto; }
+.pf-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.pf-table th, .pf-table td { padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+.pf-table th:first-child, .pf-table td:first-child { text-align: left; }
+.pf-table thead th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.pf-defs { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); max-width: 62rem; }
+.pf-defs summary { cursor: pointer; color: var(--color-fg); }
+.pf-defs dl { display: grid; gap: 6px; margin: var(--cds-gap-sm) 0 0; }
+.pf-defs dt { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.pf-defs dd { margin: 0 0 4px; }
+@media print { .pf-controls { display: none; } }
+</style>
+
+<div class="pf" lang="es">
+  <header class="pf-head" id="resumen">
+    <h1 class="pf-title">Predicción de fallas en redes de agua potable y aguas servidas</h1>
+    <p class="pf-lede" data-read lang="es">
+      <span data-draw="l_sujeto">—</span> <b data-draw="l_obs" data-source="indicadores" data-field="fallas">—</b>
+      <span data-draw="l_evento">—</span> en 2025. Hacia <span data-draw="l_hasta">—</span>, sin reposición serían
+      <b data-draw="l_sin" data-source="indicadores" data-field="fallas">—</b>; al ritmo de reposición de 2023-2025,
+      <b data-draw="l_prom" data-source="indicadores" data-field="fallas">—</b>; y con la tasa tarifaria de 1,33 % anual,
+      <b data-draw="l_tar" data-source="indicadores" data-field="fallas">—</b>.
+    </p>
+    <p class="pf-sub">Binomial negativa por cohorte (empresa × material × diámetro × edad) y proyección física 2026-2100: la red envejece un año por año y lo repuesto entra con edad 0. Valores esperados; el nivel de cada empresa queda fijo en 2024.</p>
+  </header>
+
+  <div class="pf-controls" id="filtros">
+    <label class="pf-field" for="pf-red">Red
+      <select class="dash-select" id="pf-red">
+        <option value="AP">Agua potable (fallas)</option>
+        <option value="AS">Aguas servidas (obstrucciones)</option>
+      </select>
+    </label>
+    <label class="pf-field" for="pf-emp">Empresa
+      <select class="dash-select" id="pf-emp">
+        <option value="5 empresas">Las 5 empresas</option>
+        <option value="Aguas Andinas">Aguas Andinas</option>
+        <option value="Essbio">Essbio</option>
+        <option value="Esval">Esval</option>
+        <option value="Suralis">Suralis</option>
+        <option value="Aguas del Valle">Aguas del Valle</option>
+      </select>
+    </label>
+    <label class="pf-field" for="pf-curva">Curva de falla
+      <select class="dash-select" id="pf-curva">
+        <option value="base">Base (piso 0,87 %, acotada)</option>
+        <option value="alto">Alta (solo piso)</option>
+        <option value="piso0.5">Piso 0,5 %</option>
+        <option value="piso1.4">Piso 1,4 %</option>
+      </select>
+    </label>
+    <label class="pf-field" for="pf-hasta">Horizonte
+      <select class="dash-select" id="pf-hasta">
+        <option value="2075">50 años (2026-2075)</option>
+        <option value="2100">75 años (2026-2100)</option>
+      </select>
+    </label>
+    <div class="pf-field" id="escenarios">Escenarios
+      <div class="pf-chips" role="group" aria-label="Escenarios">
+        <button type="button" class="pf-chip" data-esc="sin_reposicion" aria-pressed="true"><span class="pf-sw"></span>Sin reposición</button>
+        <button type="button" class="pf-chip" data-esc="bajo_05" aria-pressed="false"><span class="pf-sw"></span>Bajo (0,5 %)</button>
+        <button type="button" class="pf-chip" data-esc="promedio_riesgo" aria-pressed="true"><span class="pf-sw"></span>Promedio 2023-2025 (riesgo)</button>
+        <button type="button" class="pf-chip" data-esc="promedio_edad" aria-pressed="false"><span class="pf-sw"></span>Promedio 2023-2025 (edad)</button>
+        <button type="button" class="pf-chip" data-esc="uno_pct" aria-pressed="false"><span class="pf-sw"></span>1 % anual</button>
+        <button type="button" class="pf-chip" data-esc="tarifario" aria-pressed="true"><span class="pf-sw"></span>Tarifario (1,33 %)</button>
+        <button type="button" class="pf-chip" data-esc="necesidad_75" aria-pressed="true"><span class="pf-sw"></span>Necesidad por edad (75 años)</button>
+        <button type="button" class="pf-chip" data-esc="costo_minimo" aria-pressed="false"><span class="pf-sw"></span>Costo mínimo</button>
+        <span class="pf-legend-obs"><span class="pf-sw"></span>Observado 2017-2025</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="pf-section" id="situacion-2025">
+    <h2 class="pf-h2">Situación observada en 2025</h2>
+    <div class="pf-tiles">
+      <div class="pf-tile" id="t-km"><span class="pf-tile-l">Longitud de red (km)</span><span class="pf-tile-v" data-draw="t_km" data-source="indicadores" data-field="km">—</span></div>
+      <div class="pf-tile" id="t-fallas"><span class="pf-tile-l">Fallas u obstrucciones en el año</span><span class="pf-tile-v" data-draw="t_fallas" data-source="indicadores" data-field="fallas">—</span></div>
+      <div class="pf-tile" id="t-100km"><span class="pf-tile-l">Por 100 km</span><span class="pf-tile-v" data-draw="t_100km" data-source="indicadores" data-field="fallas_100km">—</span></div>
+      <div class="pf-tile" id="t-pct"><span class="pf-tile-l">% de longitud con al menos una falla</span><span class="pf-tile-v" data-draw="t_pct" data-source="indicadores" data-field="pct_km_con_falla">—</span></div>
+      <div class="pf-tile" id="t-edad"><span class="pf-tile-l">Edad promedio (años)</span><span class="pf-tile-v" data-draw="t_edad" data-source="indicadores" data-field="edad_promedio">—</span></div>
+    </div>
+  </section>
+
+  <section class="pf-section" id="indicadores">
+    <h2 class="pf-h2">Indicadores por año</h2>
+    <div class="pf-grid">
+      <div class="pf-card" id="c-fallas"><h3>Fallas por año</h3><p class="pf-note">En aguas servidas, obstrucciones.</p>
+        <div class="pf-chart dash-skeleton" data-draw="ind" data-campo="fallas" data-source="indicadores"></div></div>
+      <div class="pf-card" id="c-100km"><h3>Fallas por 100 km</h3><p class="pf-note">Compara redes de distinto tamaño.</p>
+        <div class="pf-chart dash-skeleton" data-draw="ind" data-campo="fallas_100km" data-source="indicadores"></div></div>
+      <div class="pf-card" id="c-pct"><h3>% de longitud con al menos una falla</h3><p class="pf-note">Km en tramos con una o más fallas en el año.</p>
+        <div class="pf-chart dash-skeleton" data-draw="ind" data-campo="pct_km_con_falla" data-source="indicadores"></div></div>
+      <div class="pf-card" id="c-edad"><h3>Edad promedio de la red (años)</h3><p class="pf-note">Ponderada por longitud.</p>
+        <div class="pf-chart dash-skeleton" data-draw="ind" data-campo="edad_promedio" data-source="indicadores"></div></div>
+      <div class="pf-card" id="c-mayor75"><h3>% de la red con más de 75 años</h3><p class="pf-note">Vida útil del modelo tarifario.</p>
+        <div class="pf-chart dash-skeleton" data-draw="ind" data-campo="pct_km_mayor75" data-source="indicadores"></div></div>
+      <div class="pf-card" id="c-rep"><h3>Km repuestos por año</h3><p class="pf-note">Según la regla de cada escenario.</p>
+        <div class="pf-chart dash-skeleton" data-draw="ind" data-campo="km_rep" data-source="indicadores"></div></div>
+    </div>
+  </section>
+
+  <section class="pf-section" id="por-empresa">
+    <h2 class="pf-h2">Las cinco empresas</h2>
+    <label class="pf-field" for="pf-ind">Indicador
+      <select class="dash-select" id="pf-ind">
+        <option value="fallas_100km">Fallas por 100 km</option>
+        <option value="fallas">Fallas por año</option>
+        <option value="pct_km_con_falla">% de longitud con al menos una falla</option>
+        <option value="edad_promedio">Edad promedio (años)</option>
+        <option value="pct_km_mayor75">% de la red con más de 75 años</option>
+        <option value="km_rep">Km repuestos por año</option>
+      </select>
+    </label>
+    <div class="pf-grid-sm">
+      <div class="pf-card" id="m-aguas-andinas"><h4>Aguas Andinas</h4><div class="pf-chart pf-chart-sm dash-skeleton" data-draw="mult" data-emp="Aguas Andinas" data-source="indicadores"></div></div>
+      <div class="pf-card" id="m-essbio"><h4>Essbio</h4><div class="pf-chart pf-chart-sm dash-skeleton" data-draw="mult" data-emp="Essbio" data-source="indicadores"></div></div>
+      <div class="pf-card" id="m-esval"><h4>Esval</h4><div class="pf-chart pf-chart-sm dash-skeleton" data-draw="mult" data-emp="Esval" data-source="indicadores"></div></div>
+      <div class="pf-card" id="m-suralis"><h4>Suralis</h4><div class="pf-chart pf-chart-sm dash-skeleton" data-draw="mult" data-emp="Suralis" data-source="indicadores"></div></div>
+      <div class="pf-card" id="m-aguas-del-valle"><h4>Aguas del Valle</h4><div class="pf-chart pf-chart-sm dash-skeleton" data-draw="mult" data-emp="Aguas del Valle" data-source="indicadores"></div></div>
+    </div>
+  </section>
+
+  <section class="pf-section" id="por-material">
+    <h2 class="pf-h2">Fallas por material</h2>
+    <label class="pf-field" for="pf-escmat">Escenario
+      <select class="dash-select" id="pf-escmat">
+        <option value="sin_reposicion">Sin reposición</option>
+        <option value="bajo_05">Bajo (0,5 %)</option>
+        <option value="promedio_riesgo">Promedio 2023-2025 (riesgo)</option>
+        <option value="promedio_edad">Promedio 2023-2025 (edad)</option>
+        <option value="uno_pct">1 % anual</option>
+        <option value="tarifario">Tarifario (1,33 %)</option>
+        <option value="necesidad_75">Necesidad por edad (75 años)</option>
+      </select>
+    </label>
+    <div class="pf-card" id="c-material">
+      <h3>Fallas por año según material, curva base</h3>
+      <p class="pf-note">Lo repuesto entra como HDPE en agua potable y como PVC en aguas servidas.</p>
+      <div class="pf-chart pf-chart-lg dash-skeleton" data-draw="material" data-source="material"></div>
+    </div>
+  </section>
+
+  <section class="pf-section" id="tabla">
+    <h2 class="pf-h2">Valores en años de corte</h2>
+    <div class="pf-table-wrap">
+      <table class="pf-table" data-source="indicadores" data-row-key="empresa,red,escenario,curva,anio">
+        <thead><tr>
+          <th scope="col">Escenario</th>
+          <th scope="col" data-field="anio">Año</th>
+          <th scope="col" data-field="fallas">Fallas</th>
+          <th scope="col" data-field="fallas_100km">Por 100 km</th>
+          <th scope="col" data-field="pct_km_con_falla">% long. con falla</th>
+          <th scope="col" data-field="edad_promedio">Edad promedio</th>
+          <th scope="col" data-field="pct_km_mayor75">% &gt; 75 años</th>
+          <th scope="col" data-field="km_rep">Km repuestos</th>
+        </tr></thead>
+        <tbody data-draw="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="pf-defs" id="definiciones">
+    <summary>Qué mide cada indicador y cómo se calcula</summary>
+    <dl>
+      <dt>Fallas por año</dt><dd>Número esperado de fallas (agua potable) u obstrucciones (aguas servidas) en el año. Lo observado son los eventos registrados tras quitar los daños de terceros y la fuerza mayor.</dd>
+      <dt>Fallas por 100 km</dt><dd>Fallas del año divididas por la longitud de la red, por 100 km.</dd>
+      <dt>% de longitud con al menos una falla</dt><dd>Parte de los km que está en tramos con una o más fallas en el año. En la proyección se usa la binomial negativa con su dispersión y el largo real de los tramos de cada cohorte, porque los tramos largos pesan más y fallan más.</dd>
+      <dt>Edad promedio</dt><dd>Edad media de la red ponderada por longitud. Sin reposición sube un año por año.</dd>
+      <dt>% de la red con más de 75 años</dt><dd>Longitud que superó la vida útil que supone el modelo tarifario.</dd>
+      <dt>Escenarios</dt><dd>Sin reposición; 0,5 % y 1 % anual; promedio 2023-2025 de cada empresa (serie SISS 0209), reponiendo primero lo de más riesgo o lo más antiguo; tarifario, 1,33 % anual; necesidad por edad, todo lo que cumple 75 años; costo mínimo, la reposición que minimiza el valor presente con los costos base sin multas (solo curvas base y alta).</dd>
+      <dt>Curvas de falla</dt><dd>Base: la tasa crece al menos 0,87 % por año de edad y no más rápido que lo observado. Alta: solo el piso. Piso 0,5 % y 1,4 %: sensibilidad del supuesto de crecimiento mínimo.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+dash.loader('indicadores', {
+  description: 'El archivo guarda las filas en columnas compactas (columns + data); aquí se vuelven filas, sin cambiar ningún valor.',
+  fn: ({ answer }) => ({ columns: answer.columns, data: answer.data.map((r) => Object.fromEntries(answer.columns.map((c, i) => [c, r[i]]))), truncated: false, meta: answer.meta }),
+});
+dash.loader('material', {
+  description: 'El archivo guarda las filas en columnas compactas (columns + data); aquí se vuelven filas, sin cambiar ningún valor.',
+  fn: ({ answer }) => ({ columns: answer.columns, data: answer.data.map((r) => Object.fromEntries(answer.columns.map((c, i) => [c, r[i]]))), truncated: false, meta: answer.meta }),
+});
+</script>
+<script>
+(function () {
+  const ESC = ['sin_reposicion', 'bajo_05', 'promedio_riesgo', 'promedio_edad', 'uno_pct', 'tarifario', 'necesidad_75', 'costo_minimo'];
+  const NOMBRE = { observado: 'Observado', sin_reposicion: 'Sin reposición', bajo_05: 'Bajo (0,5 %)', promedio_riesgo: 'Promedio (riesgo)',
+    promedio_edad: 'Promedio (edad)', uno_pct: '1 % anual', tarifario: 'Tarifario (1,33 %)', necesidad_75: 'Necesidad por edad', costo_minimo: 'Costo mínimo' };
+  const RESPALDO = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  const DEF = { red: 'AP', emp: '5 empresas', curva: 'base', hasta: 2100, escs: ['sin_reposicion', 'promedio_riesgo', 'tarifario', 'necesidad_75'], ind: 'fallas_100km', escmat: 'sin_reposicion' };
+  const L = d3.formatLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['$', ''] });
+  const FMT = { fallas: L.format(',.0f'), km: L.format(',.0f'), km_rep: L.format(',.0f'), fallas_100km: L.format(',.1f'), pct_km_con_falla: L.format(',.2f'),
+    edad_promedio: L.format(',.1f'), pct_km_mayor75: L.format(',.1f') };
+  const ZERO = { edad_promedio: false };
+
+  function P() {
+    const p = dash.params() || {};
+    return { red: p.red || DEF.red, emp: p.emp || DEF.emp, curva: p.curva || DEF.curva, hasta: Number(p.hasta || DEF.hasta),
+      escs: Array.isArray(p.escs) ? p.escs : DEF.escs, ind: p.ind || DEF.ind, escmat: p.escmat || DEF.escmat };
+  }
+  function color(esc) {
+    if (esc === 'observado') return 'var(--color-fg)';
+    const c = (dash.colors && dash.colors.length >= ESC.length) ? dash.colors : RESPALDO;
+    return c[ESC.indexOf(esc)];
+  }
+  const enc = (v) => encodeURIComponent(String(v));
+  const tieneCM = (curva) => curva === 'base' || curva === 'alto';
+
+  let ref = null, idx = null;
+  function datos() {
+    const d = dash.data('indicadores');
+    if (d.status !== 'ok') return { status: d.status };
+    if (d.data !== ref) {
+      ref = d.data; idx = new Map();
+      for (const r of d.data) { const k = r.empresa + '|' + r.red + '|' + r.escenario + '|' + r.curva; if (!idx.has(k)) idx.set(k, []); idx.get(k).push(r); }
+      for (const v of idx.values()) v.sort((a, b) => a.anio - b.anio);
+    }
+    return { status: 'ok', idx };
+  }
+  function serie(D, emp, red, esc, curva, hasta) {
+    const k = emp + '|' + red + '|' + esc + '|' + (esc === 'observado' ? 'observado' : curva);
+    return (D.idx.get(k) || []).filter((r) => r.anio <= hasta);
+  }
+  function fila(D, emp, red, esc, curva, anio) { return serie(D, emp, red, esc, curva, 9999).find((r) => r.anio === anio); }
+  function seriesSel(D, p, emp, conObs) {
+    const out = [];
+    if (conObs) out.push({ esc: 'observado', rows: serie(D, emp, p.red, 'observado', null, p.hasta) });
+    for (const e of ESC) if (p.escs.includes(e) && (e !== 'costo_minimo' || tieneCM(p.curva))) { const rows = serie(D, emp, p.red, e, p.curva, p.hasta); if (rows.length) out.push({ esc: e, rows }); }
+    return out;
+  }
+  function estado(el, st) {
+    if (st === 'loading') { el.classList.add('dash-skeleton'); el.replaceChildren(); return false; }
+    el.classList.remove('dash-skeleton');
+    if (st !== 'ok') { el.textContent = st === 'error' ? 'No se pudieron cargar los datos de este gráfico.' : '—'; return false; }
+    return true;
+  }
+
+  // ---- controles: escuchan y reflejan los filtros ----
+  const on = (id, name, conv) => document.querySelectorAll('#' + id).forEach((s) => s.addEventListener('change', () => dash.setParams({ [name]: conv ? conv(s.value) : s.value })));
+  on('pf-red', 'red'); on('pf-emp', 'emp'); on('pf-curva', 'curva'); on('pf-hasta', 'hasta', Number); on('pf-ind', 'ind'); on('pf-escmat', 'escmat');
+  document.querySelectorAll('.pf-chip').forEach((b) => b.addEventListener('click', () => {
+    const s = new Set(P().escs); const e = b.dataset.esc; s.has(e) ? s.delete(e) : s.add(e);
+    dash.setParams({ escs: ESC.filter((x) => s.has(x)) });
+  }));
+  dash.onData(() => {
+    const p = P();
+    const set = (id, v) => document.querySelectorAll('#' + id).forEach((s) => { if (document.activeElement !== s) s.value = String(v); });
+    set('pf-red', p.red); set('pf-emp', p.emp); set('pf-curva', p.curva); set('pf-hasta', p.hasta); set('pf-ind', p.ind); set('pf-escmat', p.escmat);
+    document.querySelectorAll('.pf-chip').forEach((b) => {
+      const e = b.dataset.esc; const off = e === 'costo_minimo' && !tieneCM(p.curva);
+      b.disabled = off; b.setAttribute('aria-pressed', String(!off && p.escs.includes(e)));
+      b.querySelectorAll('.pf-sw').forEach((s) => { s.style.background = color(e); });
+    });
+  });
+
+  // ---- frase de resumen ----
+  function marcar(el, campo, emp, red, esc, curva, anio) {
+    el.setAttribute('data-where', 'empresa=' + enc(emp) + '&red=' + enc(red) + '&escenario=' + enc(esc) + (curva ? '&curva=' + enc(curva) : '') + '&anio=' + anio);
+  }
+  function numero(name, esc, campo, anioFn) {
+    dash.draw(name, (el) => {
+      const D = datos(); const p = P();
+      if (D.status !== 'ok') { el.textContent = '—'; return; }
+      const anio = anioFn(p); const curva = esc === 'observado' ? null : p.curva;
+      const r = fila(D, p.emp, p.red, esc, curva, anio);
+      marcar(el, campo, p.emp, p.red, esc, curva, anio);
+      el.textContent = r && r[campo] != null ? FMT[campo](r[campo]) : '—';
+    });
+  }
+  numero('l_obs', 'observado', 'fallas', () => 2025);
+  numero('l_sin', 'sin_reposicion', 'fallas', (p) => p.hasta);
+  numero('l_prom', 'promedio_riesgo', 'fallas', (p) => p.hasta);
+  numero('l_tar', 'tarifario', 'fallas', (p) => p.hasta);
+  dash.draw('l_sujeto', (el) => { const p = P(); el.textContent = p.emp === '5 empresas' ? 'Las cinco empresas registraron' : p.emp + ' registró'; });
+  dash.draw('l_evento', (el) => { el.textContent = P().red === 'AP' ? 'fallas en agua potable' : 'obstrucciones en aguas servidas'; });
+  dash.draw('l_hasta', (el) => { el.textContent = String(P().hasta); });
+
+  // ---- cifras 2025 ----
+  for (const [name, campo] of [['t_km', 'km'], ['t_fallas', 'fallas'], ['t_100km', 'fallas_100km'], ['t_pct', 'pct_km_con_falla'], ['t_edad', 'edad_promedio']]) {
+    dash.draw(name, (el) => {
+      const D = datos(); const p = P();
+      if (D.status !== 'ok') { el.textContent = '—'; return; }
+      const r = fila(D, p.emp, p.red, 'observado', null, 2025);
+      marcar(el, campo, p.emp, p.red, 'observado', null, 2025);
+      el.textContent = r && r[campo] != null ? FMT[campo](r[campo]) : '—';
+    });
+  }
+
+  // ---- gráfico de líneas con cruz y tooltip ----
+  function lineas(el, series, campo, opts) {
+    el.replaceChildren();
+    const fmt = FMT[campo];
+    const pts = series.flatMap((s) => s.rows.filter((r) => r[campo] != null));
+    if (!pts.length) { el.textContent = 'Sin datos para esta selección.'; return; }
+    const W = Math.max(240, el.clientWidth), H = opts.h;
+    const lo = ZERO[campo] === false ? d3.min(pts, (r) => r[campo]) : 0;
+    const y = d3.scaleLinear().domain([lo, d3.max(pts, (r) => r[campo]) || 1]).nice(4);
+    const ticks = y.ticks(4);
+    const m = { t: 18, r: 10, b: 22, l: 8 + 7 * d3.max(ticks, (t) => fmt(t).length) };
+    const x = d3.scaleLinear().domain(d3.extent(pts, (r) => r.anio)).range([m.l, W - m.r]);
+    y.range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', opts.label + ': ' + series.map((s) => NOMBRE[s.esc]).join(', '));
+    svg.append('g').attr('class', 'pf-gridl').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
+    svg.append('g').attr('class', 'pf-axis').attr('transform', 'translate(0,' + (H - m.b) + ')')
+      .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - m.l - m.r) / 64))).tickFormat(d3.format('d')).tickSizeOuter(0));
+    svg.append('g').attr('class', 'pf-axis').attr('transform', 'translate(' + m.l + ',0)')
+      .call(d3.axisLeft(y).tickValues(ticks).tickFormat(fmt).tickSize(0).tickPadding(6)).call((g) => g.select('.domain').remove());
+    const [x0, x1] = x.domain();
+    if (x0 <= 2025 && x1 > 2025) {
+      svg.append('line').attr('class', 'pf-ref').attr('x1', x(2025.5)).attr('x2', x(2025.5)).attr('y1', m.t - 6).attr('y2', H - m.b);
+      svg.append('text').attr('class', 'pf-ref-t').attr('x', x(2025.5) + 4).attr('y', m.t - 8).text('proyección');
+    }
+    const line = d3.line().defined((r) => r[campo] != null).x((r) => x(r.anio)).y((r) => y(r[campo]));
+    svg.append('g').selectAll('path').data(series).join('path').attr('fill', 'none').attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+      .style('stroke', (s) => color(s.esc)).attr('d', (s) => line(s.rows));
+    const tip = document.createElement('div'); tip.className = 'pf-tip'; tip.hidden = true; el.appendChild(tip);
+    const guia = svg.append('line').attr('class', 'pf-guide').attr('y1', m.t).attr('y2', H - m.b).style('opacity', 0);
+    const dots = svg.append('g');
+    const ocultar = () => { tip.hidden = true; guia.style('opacity', 0); dots.selectAll('circle').remove(); };
+    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const a = Math.round(x.invert(d3.pointer(ev)[0]));
+        const vals = series.map((s) => ({ s, r: s.rows.find((r) => r.anio === a) })).filter((v) => v.r && v.r[campo] != null);
+        if (!vals.length) { ocultar(); return; }
+        guia.attr('x1', x(a)).attr('x2', x(a)).style('opacity', 1);
+        dots.selectAll('circle').data(vals).join('circle').attr('r', 4).attr('cx', x(a)).attr('cy', (v) => y(v.r[campo]))
+          .style('fill', (v) => color(v.s.esc)).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+        tip.replaceChildren();
+        const h = document.createElement('div'); h.className = 'pf-tip-h'; h.textContent = String(a); tip.appendChild(h);
+        vals.sort((p, q) => q.r[campo] - p.r[campo]).forEach((v) => {
+          const row = document.createElement('div'); row.className = 'pf-tip-r';
+          const sw = document.createElement('span'); sw.className = 'pf-sw'; sw.style.background = color(v.s.esc);
+          const n = document.createElement('span'); n.textContent = NOMBRE[v.s.esc];
+          const b = document.createElement('b'); b.textContent = fmt(v.r[campo]);
+          row.append(sw, n, b); tip.appendChild(row);
+        });
+        tip.hidden = false;
+        const tw = tip.offsetWidth; let left = x(a) + 12; if (left + tw > W) left = x(a) - 12 - tw;
+        tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '0px';
+      })
+      .on('pointerleave', ocultar);
+  }
+
+  const ETQ = { fallas: 'Fallas por año', fallas_100km: 'Fallas por 100 km', pct_km_con_falla: '% de longitud con al menos una falla',
+    edad_promedio: 'Edad promedio', pct_km_mayor75: '% de la red con más de 75 años', km_rep: 'Km repuestos por año' };
+  dash.draw('ind', (el) => {
+    const D = datos(); if (!estado(el, D.status)) return;
+    const p = P(); const campo = el.dataset.campo;
+    lineas(el, seriesSel(D, p, p.emp, campo !== 'km_rep'), campo, { h: 210, label: ETQ[campo] + ', ' + (p.emp === '5 empresas' ? 'las cinco empresas' : p.emp) });
+  });
+  dash.draw('mult', (el) => {
+    const D = datos(); if (!estado(el, D.status)) return;
+    const p = P(); const emp = el.dataset.emp;
+    lineas(el, seriesSel(D, p, emp, p.ind !== 'km_rep'), p.ind, { h: 160, label: ETQ[p.ind] + ', ' + emp });
+  });
+
+  // ---- fallas por material (área apilada) ----
+  dash.draw('material', (el) => {
+    const d = dash.data('material'); if (!estado(el, d.status)) return;
+    const p = P(); el.replaceChildren();
+    const rows = d.data.filter((r) => r.red === p.red && (p.emp === '5 empresas' || r.empresa === p.emp) && r.anio <= p.hasta && (r.escenario === 'observado' || r.escenario === p.escmat));
+    if (!rows.length) { el.textContent = 'Sin datos para esta selección.'; return; }
+    const tot = d3.rollup(rows, (v) => d3.sum(v, (r) => r.fallas), (r) => r.material);
+    const mats = [...tot.keys()].sort((a, b) => tot.get(b) - tot.get(a));
+    const porAnio = d3.rollup(rows, (v) => Object.fromEntries(mats.map((mt) => [mt, d3.sum(v.filter((r) => r.material === mt), (r) => r.fallas)])), (r) => r.anio);
+    const anios = [...porAnio.keys()].sort((a, b) => a - b);
+    const tabla = anios.map((a) => ({ anio: a, ...porAnio.get(a) }));
+    const st = d3.stack().keys(mats)(tabla);
+    const cols = (dash.colors && dash.colors.length >= mats.length) ? dash.colors : RESPALDO;
+    const W = Math.max(240, el.clientWidth), H = 280;
+    const y = d3.scaleLinear().domain([0, d3.max(st[st.length - 1], (d) => d[1]) || 1]).nice(4); const ticks = y.ticks(4);
+    const m = { t: 18, r: 10, b: 22, l: 8 + 7 * d3.max(ticks, (t) => FMT.fallas(t).length) };
+    const x = d3.scaleLinear().domain(d3.extent(anios)).range([m.l, W - m.r]); y.range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Fallas por año según material: ' + mats.join(', '));
+    svg.append('g').attr('class', 'pf-gridl').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
+    svg.append('g').selectAll('path').data(st).join('path').style('fill', (s, i) => cols[i % cols.length]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1)
+      .attr('d', d3.area().x((d) => x(d.data.anio)).y0((d) => y(d[0])).y1((d) => y(d[1])));
+    svg.append('g').attr('class', 'pf-axis').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - m.l - m.r) / 64))).tickFormat(d3.format('d')).tickSizeOuter(0));
+    svg.append('g').attr('class', 'pf-axis').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).tickValues(ticks).tickFormat(FMT.fallas).tickSize(0).tickPadding(6)).call((g) => g.select('.domain').remove());
+    if (anios[0] <= 2025 && anios[anios.length - 1] > 2025) {
+      svg.append('line').attr('class', 'pf-ref').attr('x1', x(2025.5)).attr('x2', x(2025.5)).attr('y1', m.t - 6).attr('y2', H - m.b);
+      svg.append('text').attr('class', 'pf-ref-t').attr('x', x(2025.5) + 4).attr('y', m.t - 8).text('proyección');
+    }
+    const tip = document.createElement('div'); tip.className = 'pf-tip'; tip.hidden = true; el.appendChild(tip);
+    const guia = svg.append('line').attr('class', 'pf-guide').attr('y1', m.t).attr('y2', H - m.b).style('opacity', 0);
+    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const a = Math.round(x.invert(d3.pointer(ev)[0])); const t = porAnio.get(a); if (!t) return;
+        guia.attr('x1', x(a)).attr('x2', x(a)).style('opacity', 1); tip.replaceChildren();
+        const h = document.createElement('div'); h.className = 'pf-tip-h'; h.textContent = a + ' · ' + FMT.fallas(d3.sum(mats, (mt) => t[mt])) + ' en total'; tip.appendChild(h);
+        mats.forEach((mt, i) => { if (!t[mt]) return; const row = document.createElement('div'); row.className = 'pf-tip-r';
+          const sw = document.createElement('span'); sw.className = 'pf-sw'; sw.style.background = cols[i % cols.length]; sw.style.height = '10px'; sw.style.width = '10px';
+          const n = document.createElement('span'); n.textContent = mt; const b = document.createElement('b'); b.textContent = FMT.fallas(t[mt]); row.append(sw, n, b); tip.appendChild(row); });
+        tip.hidden = false; const tw = tip.offsetWidth; let left = x(a) + 12; if (left + tw > W) left = x(a) - 12 - tw; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '0px';
+      })
+      .on('pointerleave', () => { tip.hidden = true; guia.style('opacity', 0); });
+    const leg = document.createElement('div'); leg.className = 'pf-mat-leg';
+    mats.forEach((mt, i) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.style.background = cols[i % cols.length]; s.append(sw, document.createTextNode(mt)); leg.appendChild(s); });
+    el.appendChild(leg);
+  });
+
+  // ---- tabla en años de corte ----
+  dash.draw('tabla', (tb) => {
+    const D = datos(); tb.replaceChildren();
+    if (D.status !== 'ok') return;
+    const p = P(); const cortes = [2026, 2050, 2075, 2100].filter((a) => a <= p.hasta);
+    const lista = [['observado', 2025]];
+    for (const e of ESC) if (p.escs.includes(e) && (e !== 'costo_minimo' || tieneCM(p.curva))) for (const a of cortes) lista.push([e, a]);
+    for (const [e, a] of lista) {
+      const curva = e === 'observado' ? 'observado' : p.curva;
+      const r = fila(D, p.emp, p.red, e, e === 'observado' ? null : p.curva, a); if (!r) continue;
+      const tr = document.createElement('tr'); tr.setAttribute('data-key', [p.emp, p.red, e, curva, a].map(enc).join(','));
+      const th = document.createElement('td'); th.textContent = e === 'observado' ? 'Observado' : NOMBRE[e]; tr.appendChild(th);
+      const c = (v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); };
+      c(String(a));
+      for (const k of ['fallas', 'fallas_100km', 'pct_km_con_falla', 'edad_promedio', 'pct_km_mayor75', 'km_rep']) c(r[k] == null ? '—' : FMT[k](r[k]));
+      tb.appendChild(tr);
+    }
+  });
+})();
+</script>
