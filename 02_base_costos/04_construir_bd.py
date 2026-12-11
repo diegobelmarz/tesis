@@ -129,6 +129,7 @@ escenarios = pd.DataFrame([
     ("uno_pct", "1 % anual", "tasa", 1.0, "riesgo", "Escenario intermedio de la formulación de Jara (2025)."),
     ("tarifario", "Tarifario (1,33 %)", "tasa", 4 / 3, "riesgo", "Tasa implícita en la vida útil de 75 años del modelo de empresa eficiente."),
     ("necesidad_75", "Necesidad por edad (75 años)", "edad", np.nan, "edad", "Repone cada año todo lo que cumple 75 años."),
+    ("necesidad_suavizada", "Necesidad por edad suavizada", "suavizado", np.nan, "edad", "Misma reposición total que la necesidad por edad, a tasa constante (restricción de suavizar el CAPEX)."),
     ("costo_minimo", "Costo mínimo", "optimo", np.nan, "optimo", "Reposición que minimiza el valor presente de reparar + reponer (programación dinámica por cohorte)."),
 ], columns=["id", "nombre", "tipo", "tasa_pct", "regla", "descripcion"])
 

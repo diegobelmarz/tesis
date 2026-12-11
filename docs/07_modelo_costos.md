@@ -44,6 +44,7 @@ Estado x[i, a]: metros de la cohorte i (empresa × material × diámetro) con ed
 | Sin reposición = costo mínimo | 7,46 | 8,19 | 8,59 | 10,35 |
 | Inercial (riesgo) | 37,40 | 39,98 | 41,20 | 41,96 |
 | Necesidad por edad | 50,34 | 57,39 | 60,85 | 59,37 |
+| Necesidad por edad suavizada (tasa constante) | 90,93 | 96,92 | 99,69 | 98,64 |
 | Tarifario 1,33 % | 91,27 | 97,28 | 100,07 | 98,96 |
 
 Con los costos directos de hoy, el costo mínimo es no reponer, en todas las empresas, redes, curvas, niveles de costo

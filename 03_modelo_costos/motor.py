@@ -191,7 +191,7 @@ def escenarios_fijos(red_nombre):
     prom = prom[prom.red == red_nombre].set_index("empresa").pct
     out = []
     for _, r in e.iterrows():
-        if r.tipo == "optimo":
+        if r.tipo in ("optimo", "suavizado"):   # el suavizado se arma en 03.1 a partir de la necesidad por edad
             continue
         if r.tipo == "tasa":
             tasa = {k: r.tasa_pct for k in C.EMPRESAS}

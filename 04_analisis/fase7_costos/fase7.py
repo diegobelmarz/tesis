@@ -30,6 +30,7 @@ plt = estilo_figuras()
 M = C.RES_MODELO
 NOMBRE_ESC = {"sin_reposicion": "Sin reposición", "costo_minimo": "Costo mínimo", "promedio_riesgo": "Inercial (riesgo)",
               "promedio_edad": "Inercial (edad)", "bajo_05": "Bajo 0,5 %", "necesidad_75": "Necesidad por edad",
+              "necesidad_suavizada": "Necesidad suavizada",
               "uno_pct": "1 %", "tarifario": "Tarifario 1,33 %"}
 ORDEN = list(NOMBRE_ESC)
 
@@ -47,7 +48,7 @@ t1.columns = [f"VP_{h}a_{'con' if m else 'sin'}_multas_MMUF" for h, m in t1.colu
 t1.index = t1.index.map(NOMBRE_ESC)
 guardar(t1.round(2).reset_index(), "T7_1_vp_escenarios.csv")
 t2 = b[(b.horizonte == 50) & (~b.multas)].groupby(["empresa", "escenario"])[["vp_opex", "vp_capex", "vp_total"]].sum().div(1e6).reset_index()
-t2 = t2.pivot_table(index="empresa", columns="escenario", values="vp_total")[["costo_minimo", "promedio_riesgo", "necesidad_75", "tarifario"]]
+t2 = t2.pivot_table(index="empresa", columns="escenario", values="vp_total")[["costo_minimo", "promedio_riesgo", "necesidad_75", "necesidad_suavizada", "tarifario"]]
 t2 = t2.reindex(C.EMPRESAS).rename(columns=NOMBRE_ESC)
 guardar(t2.round(2).reset_index(), "T7_2_vp_empresa_50a.csv")
 print(t1.round(2).to_string(), "\n", t2.round(2).to_string())

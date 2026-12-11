@@ -8,9 +8,10 @@ ESCENARIOS = {
     "tarifario": "Tarifario (1,33 %)",
     "necesidad_75": "Necesidad por edad (75 años)",
     "costo_minimo": "Costo mínimo",
+    "necesidad_suavizada": "Necesidad por edad suavizada",
 }
 # Paleta categórica de referencia, en orden fijo: el color sigue al escenario, nunca a su posición en la selección.
-PALETA = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+PALETA = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#7a7a7a"]
 COLOR = {ESCENARIOS[k]: PALETA[i] for i, k in enumerate(ESCENARIOS)}
 COLOR["Observado 2017-2025"] = "#191919"
 DOMINIO = list(COLOR); RANGO = [COLOR[k] for k in DOMINIO]

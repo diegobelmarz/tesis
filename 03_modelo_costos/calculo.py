@@ -26,9 +26,9 @@ import math
 import numpy as np
 import pandas as pd
 
-ESC_FIJOS = ["sin_reposicion", "bajo_05", "promedio_riesgo", "promedio_edad", "uno_pct", "tarifario", "necesidad_75"]
+ESC_FIJOS = ["sin_reposicion", "bajo_05", "promedio_riesgo", "promedio_edad", "uno_pct", "tarifario", "necesidad_75", "necesidad_suavizada"]
 INERCIALES = ["sin_reposicion", "bajo_05", "promedio_riesgo", "promedio_edad"]
-PREVENTIVAS = ["necesidad_75", "uno_pct", "tarifario", "costo_minimo"]
+PREVENTIVAS = ["necesidad_75", "necesidad_suavizada", "uno_pct", "tarifario", "costo_minimo"]
 
 
 def cargar(ruta):
