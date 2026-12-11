@@ -124,12 +124,19 @@ v["tramo_edad"] = pd.cut(v.edad, [-1, 20, 40, 60, 80, 200], labels=["0-20", "21-
 f = v.groupby(["tramo_edad", "material_grupo"], observed=True).agg(n=("malo", "size"), pct=("malo", "mean")).reset_index()
 f = f[f.n >= 20]
 fig, ax = plt.subplots(figsize=(6.2, 3.4))
+# El eje x usa la posición del tramo de edad (0, 1, 2...) y no su etiqueta: si se grafican las etiquetas como texto,
+# matplotlib las ordena según el primer material que aparece y las líneas quedan cruzadas.
+etiquetas = list(f.tramo_edad.cat.categories)
 for mat, s in f.groupby("material_grupo"):
-    ax.plot(s.tramo_edad.astype(str), 100 * s.pct, marker="o", ms=4, label=f"{mat}")
+    s = s.sort_values("tramo_edad")
+    ax.plot(s.tramo_edad.cat.codes, 100 * s.pct, marker="o", ms=4, label=f"{mat}")
+ultimo = int(f.tramo_edad.cat.codes.max())   # sin tramos vacíos al final del eje
+ax.set_xticks(range(ultimo + 1), etiquetas[:ultimo + 1])
+ax.set_xlim(-0.3, ultimo + 0.3)
 ax.set_xlabel("Edad del colector según el catastro (años)")
 ax.set_ylabel("% inspeccionados con nota 4 o 5")
 ax.set_ylim(0, 100)
-ax.legend(frameon=False, fontsize=7.5)
+ax.legend(frameon=False, fontsize=7.5, loc="upper left")
 fig.savefig(OUT / "F_itv_1_nota_por_edad.png")
 f.round(3).to_csv(OUT / "T_itv_4_nota_por_edad_material.csv", index=False, encoding="utf-8-sig")
 print(f.round(3).to_string(index=False))

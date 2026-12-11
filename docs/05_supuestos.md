@@ -56,9 +56,9 @@ La columna "si no se cumple" dice qué cambia en los resultados, y la última, q
 | k de referencia sin costos chilenos: 16 m y 17,5-28 m | Barfuss (2023), ~10.000 USD por rotura y 1 millón USD por milla; Snider (2021), 7.000 CAD por reparación y 250-400 CAD/m (T7_6) |
 | Umbral técnico de condición: 0,125 roturas/km/año | AWWA (2001), citado por Snider (2021) |
 | Tasa social de descuento 6 % (sensibilidad) | Ministerio de Desarrollo Social y Familia, precios sociales |
-| Binomial negativa = Poisson con heterogeneidad gamma entre tubos | Le Gat (2014, 2016) |
+| Binomial negativa = distribución que genera el proceso LEYP | Martins, Leitão y Amado (2013) |
 | Años y materiales supuestos como covariable | Jenkins, Gokhale y McDonald (2014) |
-| Curvas de largo plazo con modelos estadísticos monótonos, no con ML | Caradot et al. (2018a); Snider (2021) |
+| Curvas de largo plazo con modelos estadísticos monótonos, no con ML | Caradot et al. (2018); Snider (2021) |
 | Inversión observada en redes Chile 0,49 % AP y 0,22 % AS | Bruna y Gómez-Lobo (2020) |
 | Piso de 0,87 % anual | Snider (2021), hierro dúctil sin rehabilitación (Ciudad A). Es un piso: viene de una red que se renueva cerca de 1 % y de un material joven (ver docs/08_revision_literatura.md, 1.6) |
 | Costo de capital del agua regulada en el Reino Unido: 3,97-4,20 % real | Ofwat PR24 y CMA (2026) |
