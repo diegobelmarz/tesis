@@ -1,0 +1,215 @@
+﻿red,empresa,anio,criterio_cod,criterio,detalle,particion,dato_que_lo_resolveria,fallas
+AP,AGUAS ANDINAS,2017,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,4
+AP,AGUAS ANDINAS,2017,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,6
+AP,AGUAS ANDINAS,2017,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,AGUAS ANDINAS,2017,6,Entra al panel,completa,entrenamiento,,1044
+AP,AGUAS ANDINAS,2017,6,Entra al panel,tubo anterior,entrenamiento,,117
+AP,AGUAS ANDINAS,2018,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,34
+AP,AGUAS ANDINAS,2018,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,3
+AP,AGUAS ANDINAS,2018,6,Entra al panel,completa,entrenamiento,,1624
+AP,AGUAS ANDINAS,2018,6,Entra al panel,tubo anterior,entrenamiento,,156
+AP,AGUAS ANDINAS,2019,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,10
+AP,AGUAS ANDINAS,2019,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,1
+AP,AGUAS ANDINAS,2019,6,Entra al panel,completa,entrenamiento,,1424
+AP,AGUAS ANDINAS,2019,6,Entra al panel,tubo anterior,entrenamiento,,144
+AP,AGUAS ANDINAS,2020,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,14
+AP,AGUAS ANDINAS,2020,6,Entra al panel,completa,entrenamiento,,1209
+AP,AGUAS ANDINAS,2020,6,Entra al panel,tubo anterior,entrenamiento,,112
+AP,AGUAS ANDINAS,2021,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,21
+AP,AGUAS ANDINAS,2021,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,3
+AP,AGUAS ANDINAS,2021,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,AGUAS ANDINAS,2021,6,Entra al panel,completa,entrenamiento,,1727
+AP,AGUAS ANDINAS,2021,6,Entra al panel,tubo anterior,entrenamiento,,121
+AP,AGUAS ANDINAS,2022,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,43
+AP,AGUAS ANDINAS,2022,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,2
+AP,AGUAS ANDINAS,2022,6,Entra al panel,completa,entrenamiento,,1518
+AP,AGUAS ANDINAS,2022,6,Entra al panel,tubo anterior,entrenamiento,,146
+AP,AGUAS ANDINAS,2023,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,20
+AP,AGUAS ANDINAS,2023,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,3
+AP,AGUAS ANDINAS,2023,6,Entra al panel,completa,entrenamiento,,1603
+AP,AGUAS ANDINAS,2023,6,Entra al panel,tubo anterior,entrenamiento,,66
+AP,AGUAS ANDINAS,2024,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,61
+AP,AGUAS ANDINAS,2024,6,Entra al panel,completa,entrenamiento,,1482
+AP,AGUAS ANDINAS,2024,6,Entra al panel,tubo anterior,entrenamiento,,48
+AP,AGUAS ANDINAS,2025,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,validacion,Coordenadas correctas de la falla y capas de red faltantes,5
+AP,AGUAS ANDINAS,2025,2,Asignada a una capa sin atributos (conducción o colector unitario),,validacion,Tablas NBI de conducciones y Tabla 904,1
+AP,AGUAS ANDINAS,2025,6,Entra al panel,completa,validacion,,1447
+AP,AGUAS DEL VALLE,2017,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,22
+AP,AGUAS DEL VALLE,2017,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,9
+AP,AGUAS DEL VALLE,2017,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,3
+AP,AGUAS DEL VALLE,2017,6,Entra al panel,completa,entrenamiento,,235
+AP,AGUAS DEL VALLE,2017,6,Entra al panel,tubo anterior,entrenamiento,,58
+AP,AGUAS DEL VALLE,2018,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,32
+AP,AGUAS DEL VALLE,2018,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,29
+AP,AGUAS DEL VALLE,2018,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,3
+AP,AGUAS DEL VALLE,2018,6,Entra al panel,completa,entrenamiento,,228
+AP,AGUAS DEL VALLE,2018,6,Entra al panel,tubo anterior,entrenamiento,,55
+AP,AGUAS DEL VALLE,2019,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,25
+AP,AGUAS DEL VALLE,2019,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,22
+AP,AGUAS DEL VALLE,2019,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,3
+AP,AGUAS DEL VALLE,2019,6,Entra al panel,completa,entrenamiento,,207
+AP,AGUAS DEL VALLE,2019,6,Entra al panel,tubo anterior,entrenamiento,,64
+AP,AGUAS DEL VALLE,2020,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,20
+AP,AGUAS DEL VALLE,2020,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,22
+AP,AGUAS DEL VALLE,2020,6,Entra al panel,completa,entrenamiento,,284
+AP,AGUAS DEL VALLE,2020,6,Entra al panel,tubo anterior,entrenamiento,,42
+AP,AGUAS DEL VALLE,2021,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,26
+AP,AGUAS DEL VALLE,2021,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,20
+AP,AGUAS DEL VALLE,2021,6,Entra al panel,completa,entrenamiento,,297
+AP,AGUAS DEL VALLE,2021,6,Entra al panel,tubo anterior,entrenamiento,,39
+AP,AGUAS DEL VALLE,2022,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,19
+AP,AGUAS DEL VALLE,2022,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,19
+AP,AGUAS DEL VALLE,2022,6,Entra al panel,completa,entrenamiento,,354
+AP,AGUAS DEL VALLE,2022,6,Entra al panel,tubo anterior,entrenamiento,,41
+AP,AGUAS DEL VALLE,2023,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,33
+AP,AGUAS DEL VALLE,2023,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,18
+AP,AGUAS DEL VALLE,2023,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,AGUAS DEL VALLE,2023,6,Entra al panel,completa,entrenamiento,,367
+AP,AGUAS DEL VALLE,2023,6,Entra al panel,tubo anterior,entrenamiento,,27
+AP,AGUAS DEL VALLE,2024,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,11
+AP,AGUAS DEL VALLE,2024,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,11
+AP,AGUAS DEL VALLE,2024,6,Entra al panel,completa,entrenamiento,,338
+AP,AGUAS DEL VALLE,2024,6,Entra al panel,tubo anterior,entrenamiento,,16
+AP,AGUAS DEL VALLE,2025,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,validacion,Coordenadas correctas de la falla y capas de red faltantes,16
+AP,AGUAS DEL VALLE,2025,2,Asignada a una capa sin atributos (conducción o colector unitario),,validacion,Tablas NBI de conducciones y Tabla 904,14
+AP,AGUAS DEL VALLE,2025,6,Entra al panel,completa,validacion,,375
+AP,AGUAS DEL VALLE,2025,6,Entra al panel,tubo anterior,validacion,,5
+AP,ESSBIO,2017,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,13
+AP,ESSBIO,2017,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,14
+AP,ESSBIO,2017,6,Entra al panel,completa,entrenamiento,,1101
+AP,ESSBIO,2017,6,Entra al panel,tubo anterior,entrenamiento,,449
+AP,ESSBIO,2018,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,10
+AP,ESSBIO,2018,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,31
+AP,ESSBIO,2018,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,2
+AP,ESSBIO,2018,6,Entra al panel,completa,entrenamiento,,1109
+AP,ESSBIO,2018,6,Entra al panel,tubo anterior,entrenamiento,,417
+AP,ESSBIO,2019,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,15
+AP,ESSBIO,2019,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,29
+AP,ESSBIO,2019,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,ESSBIO,2019,6,Entra al panel,completa,entrenamiento,,1135
+AP,ESSBIO,2019,6,Entra al panel,tubo anterior,entrenamiento,,444
+AP,ESSBIO,2020,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,5
+AP,ESSBIO,2020,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,25
+AP,ESSBIO,2020,6,Entra al panel,completa,entrenamiento,,1298
+AP,ESSBIO,2020,6,Entra al panel,tubo anterior,entrenamiento,,367
+AP,ESSBIO,2021,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,12
+AP,ESSBIO,2021,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,33
+AP,ESSBIO,2021,6,Entra al panel,completa,entrenamiento,,1352
+AP,ESSBIO,2021,6,Entra al panel,tubo anterior,entrenamiento,,320
+AP,ESSBIO,2022,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,9
+AP,ESSBIO,2022,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,44
+AP,ESSBIO,2022,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,ESSBIO,2022,6,Entra al panel,completa,entrenamiento,,1348
+AP,ESSBIO,2022,6,Entra al panel,tubo anterior,entrenamiento,,208
+AP,ESSBIO,2023,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,6
+AP,ESSBIO,2023,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,43
+AP,ESSBIO,2023,6,Entra al panel,completa,entrenamiento,,1633
+AP,ESSBIO,2023,6,Entra al panel,tubo anterior,entrenamiento,,94
+AP,ESSBIO,2024,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,2
+AP,ESSBIO,2024,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,78
+AP,ESSBIO,2024,6,Entra al panel,completa,entrenamiento,,1727
+AP,ESSBIO,2024,6,Entra al panel,tubo anterior,entrenamiento,,38
+AP,ESSBIO,2025,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,validacion,Coordenadas correctas de la falla y capas de red faltantes,2
+AP,ESSBIO,2025,2,Asignada a una capa sin atributos (conducción o colector unitario),,validacion,Tablas NBI de conducciones y Tabla 904,61
+AP,ESSBIO,2025,6,Entra al panel,completa,validacion,,1708
+AP,ESSBIO,2025,6,Entra al panel,tubo anterior,validacion,,5
+AP,ESVAL,2017,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,48
+AP,ESVAL,2017,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,32
+AP,ESVAL,2017,3,Tramo sin diámetro válido o con longitud nula,,entrenamiento,Diámetro y geometría del tramo en el catastro,2
+AP,ESVAL,2017,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,114
+AP,ESVAL,2017,6,Entra al panel,completa,entrenamiento,,970
+AP,ESVAL,2017,6,Entra al panel,material desconocido,entrenamiento,Material del tramo en el catastro (Tabla 903 en AS),2
+AP,ESVAL,2017,6,Entra al panel,tubo anterior,entrenamiento,,118
+AP,ESVAL,2018,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,47
+AP,ESVAL,2018,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,32
+AP,ESVAL,2018,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,193
+AP,ESVAL,2018,6,Entra al panel,completa,entrenamiento,,986
+AP,ESVAL,2018,6,Entra al panel,tubo anterior,entrenamiento,,114
+AP,ESVAL,2019,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,43
+AP,ESVAL,2019,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,39
+AP,ESVAL,2019,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,120
+AP,ESVAL,2019,6,Entra al panel,completa,entrenamiento,,1107
+AP,ESVAL,2019,6,Entra al panel,material desconocido,entrenamiento,Material del tramo en el catastro (Tabla 903 en AS),2
+AP,ESVAL,2019,6,Entra al panel,tubo anterior,entrenamiento,,151
+AP,ESVAL,2020,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,56
+AP,ESVAL,2020,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,24
+AP,ESVAL,2020,3,Tramo sin diámetro válido o con longitud nula,,entrenamiento,Diámetro y geometría del tramo en el catastro,1
+AP,ESVAL,2020,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,81
+AP,ESVAL,2020,6,Entra al panel,completa,entrenamiento,,1048
+AP,ESVAL,2020,6,Entra al panel,material desconocido,entrenamiento,Material del tramo en el catastro (Tabla 903 en AS),17
+AP,ESVAL,2020,6,Entra al panel,tubo anterior,entrenamiento,,119
+AP,ESVAL,2021,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,37
+AP,ESVAL,2021,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,21
+AP,ESVAL,2021,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,17
+AP,ESVAL,2021,6,Entra al panel,completa,entrenamiento,,773
+AP,ESVAL,2021,6,Entra al panel,material desconocido,entrenamiento,Material del tramo en el catastro (Tabla 903 en AS),9
+AP,ESVAL,2021,6,Entra al panel,tubo anterior,entrenamiento,,114
+AP,ESVAL,2022,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,36
+AP,ESVAL,2022,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,31
+AP,ESVAL,2022,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,9
+AP,ESVAL,2022,6,Entra al panel,completa,entrenamiento,,905
+AP,ESVAL,2022,6,Entra al panel,material desconocido,entrenamiento,Material del tramo en el catastro (Tabla 903 en AS),10
+AP,ESVAL,2022,6,Entra al panel,tubo anterior,entrenamiento,,120
+AP,ESVAL,2023,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,48
+AP,ESVAL,2023,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,21
+AP,ESVAL,2023,3,Tramo sin diámetro válido o con longitud nula,,entrenamiento,Diámetro y geometría del tramo en el catastro,2
+AP,ESVAL,2023,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,5
+AP,ESVAL,2023,6,Entra al panel,completa,entrenamiento,,1003
+AP,ESVAL,2023,6,Entra al panel,material desconocido,entrenamiento,Material del tramo en el catastro (Tabla 903 en AS),7
+AP,ESVAL,2023,6,Entra al panel,tubo anterior,entrenamiento,,65
+AP,ESVAL,2024,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,17
+AP,ESVAL,2024,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,19
+AP,ESVAL,2024,3,Tramo sin diámetro válido o con longitud nula,,entrenamiento,Diámetro y geometría del tramo en el catastro,2
+AP,ESVAL,2024,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,ESVAL,2024,6,Entra al panel,completa,entrenamiento,,982
+AP,ESVAL,2024,6,Entra al panel,material desconocido,entrenamiento,Material del tramo en el catastro (Tabla 903 en AS),8
+AP,ESVAL,2024,6,Entra al panel,tubo anterior,entrenamiento,,29
+AP,ESVAL,2025,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,validacion,Coordenadas correctas de la falla y capas de red faltantes,10
+AP,ESVAL,2025,2,Asignada a una capa sin atributos (conducción o colector unitario),,validacion,Tablas NBI de conducciones y Tabla 904,13
+AP,ESVAL,2025,6,Entra al panel,completa,validacion,,910
+AP,ESVAL,2025,6,Entra al panel,material desconocido,validacion,Material del tramo en el catastro (Tabla 903 en AS),7
+AP,ESVAL,2025,6,Entra al panel,tubo anterior,validacion,,4
+AP,SURALIS,2017,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,excluido,Coordenadas correctas de la falla y capas de red faltantes,668
+AP,SURALIS,2017,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,excluido,Catastros NBI de los años anteriores que faltan,3
+AP,SURALIS,2017,6,Entra al panel,año de instalación sospechoso,excluido,Año de instalación real del tramo,57
+AP,SURALIS,2017,6,Entra al panel,completa,excluido,,14
+AP,SURALIS,2017,6,Entra al panel,tubo anterior,excluido,,9
+AP,SURALIS,2018,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,excluido,Coordenadas correctas de la falla y capas de red faltantes,332
+AP,SURALIS,2018,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,excluido,Catastros NBI de los años anteriores que faltan,11
+AP,SURALIS,2018,6,Entra al panel,año de instalación sospechoso,excluido,Año de instalación real del tramo,218
+AP,SURALIS,2018,6,Entra al panel,completa,excluido,,100
+AP,SURALIS,2018,6,Entra al panel,tubo anterior,excluido,,148
+AP,SURALIS,2019,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,20
+AP,SURALIS,2019,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,3
+AP,SURALIS,2019,6,Entra al panel,año de instalación sospechoso,entrenamiento,Año de instalación real del tramo,245
+AP,SURALIS,2019,6,Entra al panel,completa,entrenamiento,,167
+AP,SURALIS,2019,6,Entra al panel,tubo anterior,entrenamiento,,241
+AP,SURALIS,2020,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,29
+AP,SURALIS,2020,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,4
+AP,SURALIS,2020,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,SURALIS,2020,6,Entra al panel,año de instalación sospechoso,entrenamiento,Año de instalación real del tramo,329
+AP,SURALIS,2020,6,Entra al panel,completa,entrenamiento,,181
+AP,SURALIS,2020,6,Entra al panel,tubo anterior,entrenamiento,,175
+AP,SURALIS,2021,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,33
+AP,SURALIS,2021,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,3
+AP,SURALIS,2021,5,"Falla anterior al inicio del tramo en el panel (tramo renovado, sin catastro anterior fechado que la resuelva)",,entrenamiento,Catastros NBI de los años anteriores que faltan,1
+AP,SURALIS,2021,6,Entra al panel,año de instalación sospechoso,entrenamiento,Año de instalación real del tramo,281
+AP,SURALIS,2021,6,Entra al panel,completa,entrenamiento,,170
+AP,SURALIS,2021,6,Entra al panel,tubo anterior,entrenamiento,,126
+AP,SURALIS,2022,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,16
+AP,SURALIS,2022,6,Entra al panel,año de instalación sospechoso,entrenamiento,Año de instalación real del tramo,188
+AP,SURALIS,2022,6,Entra al panel,completa,entrenamiento,,131
+AP,SURALIS,2022,6,Entra al panel,tubo anterior,entrenamiento,,104
+AP,SURALIS,2023,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,7
+AP,SURALIS,2023,2,Asignada a una capa sin atributos (conducción o colector unitario),,entrenamiento,Tablas NBI de conducciones y Tabla 904,1
+AP,SURALIS,2023,6,Entra al panel,año de instalación sospechoso,entrenamiento,Año de instalación real del tramo,164
+AP,SURALIS,2023,6,Entra al panel,completa,entrenamiento,,118
+AP,SURALIS,2023,6,Entra al panel,tubo anterior,entrenamiento,,83
+AP,SURALIS,2024,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,entrenamiento,Coordenadas correctas de la falla y capas de red faltantes,6
+AP,SURALIS,2024,6,Entra al panel,año de instalación sospechoso,entrenamiento,Año de instalación real del tramo,168
+AP,SURALIS,2024,6,Entra al panel,completa,entrenamiento,,91
+AP,SURALIS,2024,6,Entra al panel,tubo anterior,entrenamiento,,72
+AP,SURALIS,2025,1,"Sin tramo asignado (> 20 m, o > 30 m en ESVAL y SURALIS, y sin código válido)",,validacion,Coordenadas correctas de la falla y capas de red faltantes,7
+AP,SURALIS,2025,6,Entra al panel,año de instalación sospechoso,validacion,Año de instalación real del tramo,211
+AP,SURALIS,2025,6,Entra al panel,completa,validacion,,166
+AP,SURALIS,2025,6,Entra al panel,tubo anterior,validacion,,33
