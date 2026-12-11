@@ -1,0 +1,12 @@
+# Salidas que se regeneran con los scripts
+resultados/
+datos/prediccion/csv/
+# Entorno
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.Rhistory
+.RData
+*_files/
