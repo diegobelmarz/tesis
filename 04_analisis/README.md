@@ -15,7 +15,7 @@ Se corren desde la raíz del repositorio, en este orden, porque cada una usa lo 
 | 4. Benchmark de modelos | `python 04_analisis/fase4/fase4.py` | Comparación de 4 modelos en la validación 2025, plausibilidad de λ(edad), acotamiento | Cap. 7.4 y Anexo F | 5 min; usa 2c y 3 |
 | 5. Insumos del modelo de costos | `Rscript 04_analisis/fase5/fase5_exportar.R` y `python 04_analisis/fase5/fase5.py` | Proyección sin reposición, sensibilidad de la edad de los dudosos | Cap. 7.5 | 2 min |
 | 6. Versión final y verificaciones | scripts de `04_analisis/fase6/` | Coeficientes finales, XGBoost (opcional: `pip install xgboost` y panel sin imputar), sensibilidad del piso, verificaciones de datos | Cap. 7.4-7.5 y Anexos E-F | `version_final.py`, `sensibilidad_piso.py`, `cifras_finales.py`: 1 min |
-| 7. Costos | `python 04_analisis/fase7_costos/fase7.py` | Valor presente por escenario, costo de equilibrio, rentabilidad, colapso, sensibilidad al piso | Cap. 7.6-7.7 (objetivos 3 y 4) | 1 min; usa todo `03_modelo_costos` |
+| 7. Costos | `python 04_analisis/fase7_costos/fase7.py` | Valor presente por escenario, costo de equilibrio, rentabilidad, colapso, sensibilidad al piso, umbral con k de referencia (T7_6, F7_3) | Cap. 7.6-7.7 (objetivos 3 y 4) | 1 min; usa todo `03_modelo_costos` |
 | Teleinspección | `python 04_analisis/teleinspeccion/itv.py` | Nota de condición CCTV vs riesgo predicho en colectores | Cap. 7.4 (contraste del modelo AS) | 1 min |
 
 La fase 6 incluye `as_estructural.py`, el modelo de fallas estructurales de alcantarillado (código 2 del PR013): quedó

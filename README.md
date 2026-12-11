@@ -90,6 +90,7 @@ streamlit run 05_dashboards/local/app_costos.py      # permite editar los costos
 | `docs/05_supuestos.md` | Supuestos: acordados con la SISS, decisiones propias y de la regulación o literatura |
 | `docs/06_registro_decisiones.md` | Cada decisión de modelación de la predicción, con la alternativa descartada y su respaldo |
 | `docs/07_modelo_costos.md` | Ecuaciones del modelo de costos, criterios de colapso y resultados |
+| `docs/08_revision_literatura.md` | Revisión de literatura: qué respalda cada criterio, valores de referencia y trabajo futuro |
 | `docs/series_siss.md` | Formato de las series SISS y el error encontrado en la serie de sanciones |
 | `docs/formulacion_lcc_jara.md` | La formulación de costos de ciclo de vida de Jara (2025) en la que se basa el modelo de costos |
 | `docs/inventario_codigo.md` | Qué hace cada archivo y su origen |

@@ -7,9 +7,12 @@ Tablas
   T7_3  costo de equilibrio: cuánto tendría que costar una falla para que lo óptimo fuera reponer como hoy o al 1,33 %
   T7_4  criterios de colapso por empresa (escenario inercial)
   T7_5  sensibilidad al piso de crecimiento (curvas 0,5 %, 0,87 %, 1,4 % y alta): fallas, VP y costo de equilibrio
+  T7_6  umbral de reposición con valores de referencia de k y r (sin depender de los costos chilenos):
+        qué parte de la red AP tendría una tasa de fallas sobre el umbral hoy, en 2050 y en 2075
 Figuras
   F7_1  tasa de reposición óptima según la razón de costos k (con el k actual y las tasas de referencia)
   F7_2  ROA proyectado por empresa: inercial, tarifario y sin reposición, con los umbrales B1 y B2
+  F7_3  distribución de la tasa de fallas de la red AP (por km) en 2025, 2050 y 2075, con los umbrales de T7_6
 
 Uso:     python 04_analisis/fase7_costos/fase7.py   (requiere haber corrido 03_modelo_costos completo)
 Salidas: resultados/analisis/fase7/
@@ -125,3 +128,74 @@ axs[0].set_ylabel("ROA proyectado (%)")
 axs[0].legend(frameon=False, fontsize=6.5, loc="lower left")
 fig.savefig(OUT / "F7_2_roa_proyectado.png")
 print("Figuras en", OUT)
+
+
+# %% T7_6 y F7_3: umbral con valores de referencia (comentario de la profesora: "si el parámetro que optimiza es una
+# razón, usa valores de referencia y no dependas de los datos").
+# La regla de reposición del modelo es k·λ ≥ ln(1+r): reponer un metro conviene cuando el costo esperado de sus fallas en
+# un año supera el interés de adelantar la inversión. Es el umbral de Shamir y Howard (1979), que Loganathan et al. (2002)
+# llaman "threshold break rate". Como k = c_F / c_R se mide en metros, no tiene moneda y se puede tomar de otros países.
+# Fuentes de k (detalle en docs/08_revision_literatura.md):
+#   - observado:   50 UF por falla / costo de reposición por metro de cada empresa (PR032) → 5,9 a 8,1 m
+#   - Barfuss (2023), EE.UU. y Canadá: ~10.000 USD por rotura y ~1 millón USD por milla (621 USD/m) → ~16 m
+#   - Snider (2021), ciudad canadiense: 7.000 CAD por reparación y 250 CAD/m (150 mm) o 400 CAD/m (300 mm) → 28 y 17,5 m
+# Tasas: 3 % (Snider), 4,2 % (CMA 2026, costo de capital real del agua en Inglaterra), 6 % (tasa social de descuento de
+# Chile) y 7 % (piso del DFL 70). Umbral no económico: 0,125 roturas/km/año (AWWA 2001, citado por Snider 2021).
+# Ojo: λ aquí es el promedio de la cohorte (empresa × material × diámetro × edad); dentro de una cohorte hay tramos con
+# más fallas que el promedio, así que la parte de la red sobre el umbral a nivel de tramo puede ser algo mayor.
+K_REF = [("Observado Chile (PR032), mediana", 7.0), ("Barfuss (2023), EE.UU.-Canadá", 16.0),
+         ("Snider (2021), 300 mm", 17.5), ("Snider (2021), 150 mm", 28.0)]
+R_REF = [0.03, C.COSTO_CAPITAL_INTERNACIONAL, 0.06, C.R_DESCUENTO]
+ANIOS_REF = [C.ANIO_BASE, C.ANIO_BASE + 25, C.ANIO_BASE + 50]
+
+
+def lambda_red(red, curva_archivo, anio):
+    """Tasa de fallas (por km y año) y largo de cada bloque cohorte-edad si la red no se repone desde el año base."""
+    p = C.insumos("base") / red
+    lam = pd.read_csv(p / curva_archivo).set_index(["cohorte_id", "edad"]).lambda_per_km
+    ed = pd.read_csv(p / "edad_inicial.csv")
+    ed = ed[ed.long_block_m > 0].copy()
+    ed["edad"] = np.minimum(ed.edad + (anio - C.ANIO_BASE), lam.index.get_level_values("edad").max())
+    ed["lam"] = lam.reindex(pd.MultiIndex.from_frame(ed[["cohorte_id", "edad"]])).to_numpy()
+    return ed[["lam", "long_block_m"]]
+
+
+def pct_sobre(d, umbral):
+    return 100 * d.long_block_m[d.lam >= umbral].sum() / d.long_block_m.sum()
+
+
+dist = {(curva, a): lambda_red("AP", arch, a) for curva, arch in [("base", "lambda_age.csv"), ("alto", "lambda_age_escenario_alto.csv")]
+        for a in ANIOS_REF}
+media_2025 = np.average(dist[("base", C.ANIO_BASE)].lam, weights=dist[("base", C.ANIO_BASE)].long_block_m)
+filas = [{"fuente_k": "AWWA (2001): umbral técnico, no económico", "k_m": np.nan, "r": np.nan, "lambda_umbral_km": 0.125}]
+filas += [{"fuente_k": f, "k_m": k, "r": r, "lambda_umbral_km": 1000 * np.log1p(r) / k} for f, k in K_REF for r in R_REF]
+t6 = pd.DataFrame(filas)
+t6["veces_media_red_2025"] = t6.lambda_umbral_km / media_2025
+for (curva, a), d in dist.items():
+    if curva == "base" or a == ANIOS_REF[-1]:
+        t6[f"pct_km_AP_sobre_umbral_{a}_{curva}"] = [pct_sobre(d, u) for u in t6.lambda_umbral_km]
+guardar(t6.round(3), "T7_6_umbral_referencia.csv")
+print(f"Tasa media de la red AP {C.ANIO_BASE}: {media_2025:.3f} fallas/km/año")
+print(t6.round(2).to_string(index=False))
+
+fig, ax = plt.subplots(figsize=(6.2, 3.2))
+tonos = {ANIOS_REF[0]: "#9ecae1", ANIOS_REF[1]: "#4292c6", ANIOS_REF[2]: "#08519c"}
+for a in ANIOS_REF:
+    d = dist[("base", a)].sort_values("lam")
+    ax.plot(d.lam, 100 * d.long_block_m.cumsum() / d.long_block_m.sum(), color=tonos[a], lw=1.6, label=str(a))
+marcas = [(0.125, "AWWA 0,125"), (1000 * np.log1p(0.03) / 28.0, "k=28 m, r=3 %"),
+          (1000 * np.log1p(C.COSTO_CAPITAL_INTERNACIONAL) / 16.0, "k=16 m, r=4,2 %"),
+          (1000 * np.log1p(C.R_DESCUENTO) / 7.0, "k=7 m, r=7 %")]
+for u, txt in marcas:
+    ax.axvline(u, color="grey", lw=0.8, ls="--")
+    if u < 0.2:   # la etiqueta del umbral AWWA va a la izquierda de su línea, donde no hay curvas
+        ax.text(u / 1.06, 97, txt, rotation=90, fontsize=6.5, color="dimgrey", va="top", ha="right")
+    else:
+        ax.text(u * 1.05, 4, txt, rotation=90, fontsize=6.5, color="dimgrey", va="bottom")
+ax.set_xscale("log")
+ax.set_xlabel("Tasa de fallas esperada de la cohorte (fallas/km/año)")
+ax.set_ylabel("% acumulado del largo de la red AP")
+ax.set_ylim(0, 100)
+ax.legend(title="Año (sin reponer)", frameon=False, fontsize=7, title_fontsize=7, loc="center right")
+fig.savefig(OUT / "F7_3_umbral_referencia.png")
+print("F7_3 en", OUT)

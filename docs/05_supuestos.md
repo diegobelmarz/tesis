@@ -52,8 +52,18 @@ La columna "si no se cumple" dice qué cambia en los resultados, y la última, q
 | Tasa de costo de capital mínima 7 % | DFL MOP 70/1988, art. 5 |
 | Horizonte mínimo del costo total de largo plazo: 35 años | DFL MOP 70/1988, art. 4 |
 | Crecimiento exponencial de las roturas con la edad | Shamir y Howard (1979); Kleiner y Rajani (2001) |
-| Momento óptimo de reponer = cruce de valor presente | Shamir y Howard (1979); Walski y Pelliccia (1982) |
-| Piso de 0,87 % anual | Snider (2021), hierro dúctil sin rehabilitación (Ciudad A) |
+| Momento óptimo de reponer = cruce de valor presente; regla k·λ ≥ ln(1+r) | Shamir y Howard (1979); Walski y Pelliccia (1982); Loganathan et al. (2002) |
+| k de referencia sin costos chilenos: 16 m y 17,5-28 m | Barfuss (2023), ~10.000 USD por rotura y 1 millón USD por milla; Snider (2021), 7.000 CAD por reparación y 250-400 CAD/m (T7_6) |
+| Umbral técnico de condición: 0,125 roturas/km/año | AWWA (2001), citado por Snider (2021) |
+| Tasa social de descuento 6 % (sensibilidad) | Ministerio de Desarrollo Social y Familia, precios sociales |
+| Binomial negativa = Poisson con heterogeneidad gamma entre tubos | Le Gat (2014, 2016) |
+| Años y materiales supuestos como covariable | Jenkins, Gokhale y McDonald (2014) |
+| Curvas de largo plazo con modelos estadísticos monótonos, no con ML | Caradot et al. (2018a); Snider (2021) |
+| Inversión observada en redes Chile 0,49 % AP y 0,22 % AS | Bruna y Gómez-Lobo (2020) |
+| Piso de 0,87 % anual | Snider (2021), hierro dúctil sin rehabilitación (Ciudad A). Es un piso: viene de una red que se renueva cerca de 1 % y de un material joven (ver docs/08_revision_literatura.md, 1.6) |
 | Costo de capital del agua regulada en el Reino Unido: 3,97-4,20 % real | Ofwat PR24 y CMA (2026) |
 | Costo de capital de empresas de agua en EE.UU.: 4,93 % | Damodaran (enero 2026) |
 | Reposición bajo 90 % de lo exigido por la vida útil = no sostenible | Asset Sustainability Ratio, gobiernos locales de Australia |
+
+El respaldo bibliográfico de cada criterio, y lo que la literatura sugiere y no hice, está en
+`docs/08_revision_literatura.md`.
