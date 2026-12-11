@@ -30,7 +30,7 @@ puede tomar de otros países. Lo calculé en `04_analisis/fase7_costos/fase7.py`
 Crucé esos k con tasas de 3 %, 4,2 % (CMA 2026), 6 % (tasa social chilena) y 7 % (DFL 70). En casi todas las
 combinaciones, menos del 1 % del largo de la red AP queda sobre el umbral, incluso en 2075 sin reponer. Solo en la
 combinación más favorable a reponer (k = 28 m y r = 3 %) se llega a 1,7 %, o 7,6 % con la curva alta. El costo de
-equilibrio pide k de 120 a 450 m para la tasa observada. La conclusión de los objetivos 3 y 4 no depende entonces de los
+equilibrio pide k de 120 a 370 m para la tasa observada. La conclusión de los objetivos 3 y 4 no depende entonces de los
 costos chilenos.
 
 El k chileno es más bajo porque reparar una falla cuesta acá 50 UF (rango 25-80 UF según la SISS), mientras que reponer un
@@ -98,7 +98,7 @@ discriminación. La binomial negativa además tiene base teórica: es la distrib
 
 **1.8 Costos indirectos: no cierran la brecha.** Yerri (2016) encuentra que en roturas de matrices de gran diámetro los
 costos indirectos, los que paga la sociedad, superan en promedio a los directos. Si duplico c_F para incluirlos, k pasa de
-7 a 14 m, lejos de los 120-450 m de equilibrio. Importan para priorizar matrices críticas, no para la conclusión de red.
+7 a 14 m, lejos de los 120-370 m de equilibrio. Importan para priorizar matrices críticas, no para la conclusión de red.
 
 **1.9 El problema regulatorio no es solo chileno.** Bruna y Gómez-Lobo (2020) muestran tres cosas:
 

@@ -62,6 +62,20 @@ Cuánto tendría que costar un evento para que lo óptimo fuera reponer como hoy
 El óptimo empieza a reponer recién con k de 50 a 200 m en AP y de 20 a 30 m en AS (figura F7_1), muy lejos del k actual. Ni suponiendo que todas las
 obstrucciones fueran colapsos (100 UF) se llega al equilibrio de AS.
 
+### Umbral con valores de referencia (T7_6, F7_3)
+
+La regla k·λ ≥ ln(1+r) es el umbral de Shamir y Howard (1979). Como k no tiene moneda, lo tomé también de Norteamérica:
+~16 m (Barfuss 2023) y 17,5-28 m (Snider 2021). Lo crucé con r de 3 %, 4,2 %, 6 % y 7 %. Con cualquier combinación, menos
+del 2 % del largo de la red AP queda sobre el umbral hasta 2075 en la curva base. Con el umbral técnico de AWWA
+(0,125 roturas/km/año), en cambio, el 60 % de la red AP ya lo supera hoy, el 81 % en 2050 y el 90 % en 2075.
+
+### Suavizar el CAPEX
+
+Reponer según la edad (necesidad_75) exige cerca de 0,3 %/año en 2026-2035, 2,2 % en 2046-2055 y picos de 5 %. Repartir
+el mismo total a tasa constante (necesidad_suavizada) da 1,33 % en AP y 1,32 % en AS: en 75 años toda la red actual
+cumple su vida útil, así que la regla tarifaria es la necesidad por edad suavizada en un ciclo de vida. El costo de
+suavizar es adelantar inversión: a 50 años, 96,9 MM UF frente a 57,4.
+
 ### Sensibilidad al piso de crecimiento (el supuesto de Canadá)
 
 | Curva | Fallas AP 2060 / 2026 | Fallas AP 2100 / 2026 | Equilibrio AP, tasa observada |
@@ -72,7 +86,7 @@ obstrucciones fueran colapsos (100 UF) se llega al equilibrio de AS.
 | Alta (sin acotar) | 1,98 | 5,00 | 511-2.100 UF |
 
 El piso cambia mucho las fallas después de 2060, pero poco la decisión: incluso con la curva alta el costo de
-equilibrio es 10 a 40 veces el actual. La conclusión de costos no depende del supuesto de Canadá; la proyección de
+equilibrio es 10 a 42 veces el actual (16 a 59 con piso 1,4 %). La conclusión de costos no depende del supuesto de Canadá; la proyección de
 fallas de largo plazo, sí.
 
 ## 5. Criterios de colapso (`05_colapso.py`)
