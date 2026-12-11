@@ -1,0 +1,1144 @@
+---
+title: "Paso 01.2 - Predicción de fallas con binomial negativa sobre el panel tramo-año"
+author: "Diego Belmar (adaptado de 01_modelo_predictivo_glm.Rmd de Daniel Jara)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+params:
+  red: "AP"
+  panel_path: null
+  ventana: "2017-2025"
+  anio_base: null
+  out_dir: "../resultados"
+  materiales: null
+  excluir_anio_dudoso: true
+  dudoso_como_covariable: true
+  edad_lcc_dudosos: "mediana"
+  umbral_relleno: 10
+  efecto_empresa_anio: true
+  anio_nivel: null
+  modelo_historial: true
+  ajuste_pendiente_lcc: true
+  pendiente_minima_pct: 0.87
+  filtro_outliers: false
+  excluir_material_imputado: false
+  anio_min_train: "auto"
+  ajustar_zinb: false
+  motor: "liviano"
+  max_edad: 200
+  chequeo_splines: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+options(width = 200, tibble.width = Inf, tibble.print_max = 60, pillar.sigfig = 4)
+```
+
+## Objetivo
+
+Este archivo reemplaza las secciones 1 a 4 del `01_modelo_predictivo_glm.Rmd` de Daniel (lectura del shapefile, lectura de PR013, matching espacial y construcción del panel) por el **panel tramo-año ya construido y auditado** (`panel_<RED>_2017-2025_imputado.parquet`). Desde ahí sigue su flujo: ajusta los modelos de conteo, los evalúa y exporta las tasas de falla por cohorte y edad.
+
+Diferencias con el flujo de Daniel:
+
+| | Daniel | Este archivo |
+|---|---|---|
+| Empresas | Solo Aguas Andinas | Las cinco |
+| Redes | AP | AP o AS (parámetro `red`) |
+| Entrenamiento / prueba | ≤ 2023 / 2024 | `particion` del panel: 2017–2024 / 2025 |
+| Año base de la red | 2024 | 2025 |
+| Empresa-año excluidos (P-D4) | No aplica | Fuera del ajuste y de la validación |
+| Años de instalación de relleno | No se tratan | Detectados y fuera del ajuste (sección 2) |
+| Cambios de nivel por año | No se tratan | Efecto fijo empresa × año (sección 3) |
+| Historial de fallas del tramo | No | Modelo aparte para priorización (sección 6) |
+| Filtro de outliers 5–95% | Sí | Opcional, apagado por defecto |
+| Estimación | `glm.nb` | Motor liviano equivalente, con θ por verosimilitud perfil |
+| Costos y regla de reemplazo | Incluidos | Fuera por ahora (etapa LCC) |
+
+Para correr AS basta `rmarkdown::render("02_binomial_negativa.Rmd", params = list(red = "AS"))` desde esta carpeta; el panel se toma de `../datos/prediccion/csv/` según la red (lo deja ahí `01_preparar_panel.py`).
+
+> **Alcantarillado: qué cuenta como falla.** Según el PR013, el reporte de AS es un informe de obstrucciones que afectan la continuidad del servicio. Su tabla de motivos separa la *falla de colector* (código 2: fatiga de material, rotura, raíces) de la *obstrucción de colector* (código 3) y de la *obstrucción de unión domiciliaria* (código 4). En esta versión, AS se modela como **obstrucciones** (decisión del autor). Las obstrucciones dependen también del uso, la grasa y la limpieza, y el deterioro hidráulico es un proceso distinto del estructural (Kley y Caradot, 2013). La alternativa estructural (código 2) se evalúa aparte en la Fase 6.
+
+### Versión final (parámetros por defecto)
+
+Con los parámetros por defecto este archivo reproduce la versión final de la memoria: tubos con año dudoso dentro del ajuste con efecto por material (`dudoso_como_covariable`), AS entrenado con 2021–2024 (`anio_min_train = "auto"`), efecto empresa × año, modelo táctico con historial y edad de los dudosos para el LCC imputada por mediana de grupo. El piso de envejecimiento y el acotamiento fuera del rango observado se aplican después, en `04_insumos_lcc.R`, porque usan la forma Weibull de `03_supervivencia.R`. `correr_prediccion.sh` corre la cadena completa (AP y AS).
+
+### Criterio para el benchmark con ML
+
+Ganar en devianza o en captura en 2025 no basta para elegir un modelo. El LCC necesita una curva λ(edad) plausible a 30 años: positiva, creciente y sin quedarse plana en edades que no se observaron. Los árboles (XGBoost, EBM) extrapolan constante fuera del rango de entrenamiento, así que pueden ganar en 2025 y aplanar λ justo donde el LCC más la necesita. La sección 8 evalúa ese criterio con `evaluar_lambda.R`. Es un script aparte para aplicarlo igual al modelo de ML, que solo tiene que exportar `lambda_age` con el mismo formato.
+
+```{r packages}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(Matrix)
+library(MASS, exclude = "select")
+library(pscl)
+```
+
+## 0. Configuración
+
+```{r config}
+red <- params$red
+stopifnot(red %in% c("AP", "AS"))
+
+materiales_default <- list(
+  AP = c("Asbesto Cemento", "PVC", "HDPE", "Fierro Fundido"),
+  AS = c("PVC", "Hormigón Simple", "Cemento Comprimido", "HDPE", "Hormigón Armado")
+)
+materiales_modelo <- if (is.null(params$materiales)) materiales_default[[red]] else params$materiales
+
+empresa_ref <- "AGUAS ANDINAS"
+# Año base = último año del panel (validación y red de partida de la proyección). Lo tomo del panel y no lo dejo fijo
+# para que el mismo archivo sirva cuando se agregue un año nuevo de datos (docs/04_actualizacion_anual.md).
+anio_base <- params$anio_base
+max_edad <- params$max_edad
+ventana_historial <- 3
+
+out_dir <- file.path(params$out_dir, red)
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+
+materiales_modelo
+```
+
+`materiales_modelo` usa `material_grupo` del panel. En AP son los mismos cuatro materiales de Daniel; en AS, los cinco grupos con suficiente red. `Otros` y `Desconocido` quedan fuera del ajuste por ser heterogéneos o no tener material.
+
+## 1. Lectura del panel
+
+El panel tiene una fila por tramo, año y generación de tubo. La llave es `empresa + ID_Tramo + orden_generacion + anio`; `ID_Tramo` solo es único dentro de cada empresa.
+
+```{r leer}
+cols <- c(
+  "red", "empresa", "ID_Tramo", "orden_generacion", "anio", "particion",
+  "n_fallas", "edad", "anio_instalacion", "material_grupo",
+  "diametro_mm", "log_diametro", "longitud_m", "log_longitud",
+  "anio_instalacion_sospechoso", "material_imputado"
+)
+
+leer_panel <- function(path, cols) {
+  if (grepl("\\.parquet$", path)) {
+    arrow::read_parquet(path, col_select = dplyr::any_of(cols))
+  } else if (requireNamespace("data.table", quietly = TRUE)) {
+    disponibles <- names(data.table::fread(path, nrows = 0))
+    data.table::fread(path, select = intersect(cols, disponibles), encoding = "UTF-8")
+  } else {
+    readr::read_csv(path, col_select = dplyr::any_of(cols), show_col_types = FALSE)
+  }
+}
+
+panel_path <- if (is.null(params$panel_path)) sprintf("../datos/prediccion/csv/panel_%s_%s_imputado.csv.gz", red, params$ventana) else params$panel_path
+panel <- leer_panel(panel_path, cols) %>%
+  as.data.frame() %>%
+  mutate(across(where(is.factor), as.character))
+
+if (!"material_imputado" %in% names(panel)) panel$material_imputado <- FALSE
+
+stopifnot(all(panel$red == red))
+if (is.null(anio_base)) anio_base <- max(panel$anio)
+stopifnot(!anyDuplicated(panel[, c("empresa", "ID_Tramo", "orden_generacion", "anio")]))
+
+panel <- panel %>%
+  mutate(id_tubo = paste(empresa, ID_Tramo, orden_generacion, sep = "|"))
+
+panel %>%
+  group_by(particion) %>%
+  summarise(filas = n(), tubos = n_distinct(id_tubo), fallas = sum(n_fallas), .groups = "drop")
+```
+
+### Historial de fallas del tubo
+
+`f_prev3` cuenta las fallas del mismo tubo en los 3 años anteriores. Se usa solo en el modelo de priorización (sección 6). Un tubo que no existía en alguno de esos años aporta 0 por ese año. Para años anteriores a 2020 la ventana queda cortada por el inicio del panel, así que ese modelo se entrena solo desde 2020.
+
+```{r historial}
+panel <- panel %>% arrange(id_tubo, anio)
+panel$f_prev3 <- 0L
+for (k in seq_len(ventana_historial)) {
+  mismo <- dplyr::lag(panel$id_tubo, k) == panel$id_tubo &
+           dplyr::lag(panel$anio, k) >= panel$anio - ventana_historial
+  mismo[is.na(mismo)] <- FALSE
+  panel$f_prev3 <- panel$f_prev3 + ifelse(mismo, dplyr::lag(panel$n_fallas, k), 0L)
+}
+anio_inicio_historial <- min(panel$anio) + ventana_historial
+
+panel %>%
+  filter(anio >= anio_inicio_historial) %>%
+  group_by(f_prev3 = pmin(f_prev3, 5)) %>%
+  summarise(km_anio = sum(longitud_m) / 1000, fallas = sum(n_fallas), .groups = "drop") %>%
+  mutate(fallas_por_km = round(fallas / km_anio, 3))
+```
+
+`fallas_por_km` muestra la tasa de falla según cuántas veces falló el tubo en los 3 años previos (5 = cinco o más). Si sube fuerte, las fallas se repiten en los mismos tubos, más allá de lo que explican material, diámetro y edad.
+
+## 2. Muestra de modelación
+
+### Años de instalación de relleno
+
+Varios catastros tienen años de instalación amontonados: un solo año concentra una fracción grande de la red y los años vecinos casi nada. Es un valor por defecto, no la fecha real. Tubos de edades muy distintas quedan con la misma edad, y eso aplana o invierte la curva edad-falla. Por ejemplo, ESSBIO AS tiene 25% de su red con año 1960 y cero km entre 1955 y 1965; ahí está 96% de su Hormigón Armado. Eso explicaba las pendientes de edad negativas de Cemento Comprimido y Hormigón Armado en AS.
+
+Regla de detección: por empresa, un año de instalación se marca como de relleno si concentra más de 3% de los km de la empresa y más de `umbral_relleno` veces la mediana de los 5 años a cada lado. El año sospechoso que ya trae el panel (SURALIS AP) cae en la misma regla.
+
+El umbral por defecto es 10, para marcar solo los casos claros. Con 4 también caen picos más moderados, como Aguas Andinas AP 1976 o ESSBIO AP 1979, que pueden ser años reales de mucha construcción. En AP eso saca 28% de las fallas del entrenamiento, contra 10% con umbral 10, y empeora la validación. Las pendientes de AS son iguales con 4 y con 10.
+
+```{r anios-relleno}
+detectar_relleno <- function(df, umbral_pct = 0.03, umbral_ratio = 10, ventana = 5) {
+  tubos <- df %>% distinct(id_tubo, .keep_all = TRUE)
+  tubos %>%
+    group_by(empresa, anio_instalacion) %>%
+    summarise(km = sum(longitud_m) / 1000, .groups = "drop") %>%
+    group_by(empresa) %>%
+    complete(anio_instalacion = full_seq(anio_instalacion, 1), fill = list(km = 0)) %>%
+    arrange(anio_instalacion, .by_group = TRUE) %>%
+    mutate(
+      pct_red = km / sum(km),
+      km_vecinos_med = sapply(seq_along(km), function(i) {
+        idx <- setdiff(max(1, i - ventana):min(length(km), i + ventana), i)
+        median(km[idx])
+      })
+    ) %>%
+    ungroup() %>%
+    filter(pct_red > umbral_pct, km > umbral_ratio * pmax(km_vecinos_med, 1e-9))
+}
+
+anios_relleno <- detectar_relleno(panel, umbral_ratio = params$umbral_relleno)
+anios_relleno %>% mutate(pct_red = round(100 * pct_red, 1), km = round(km), km_vecinos_med = round(km_vecinos_med, 1))
+
+panel <- panel %>%
+  left_join(anios_relleno %>% transmute(empresa, anio_instalacion, relleno = TRUE),
+            by = c("empresa", "anio_instalacion")) %>%
+  mutate(
+    # Edad imposible: el asbesto cemento está prohibido en Chile desde 2001 (D.S. N° 656/2000, Minsal).
+    ac_post_prohibicion = material_grupo == "Asbesto Cemento" & anio_instalacion >= 2001,
+    anio_dudoso = coalesce(relleno, FALSE) | anio_instalacion_sospechoso | ac_post_prohibicion
+  ) %>%
+  dplyr::select(-relleno)
+
+panel %>%
+  filter(anio == anio_base, orden_generacion == 0) %>%
+  summarise(km_relleno_o_sospechoso = sum(longitud_m[anio_dudoso & !ac_post_prohibicion]) / 1000,
+            km_asbesto_post_2001 = sum(longitud_m[ac_post_prohibicion]) / 1000)
+```
+
+Además de los años de relleno, se marca como edad imposible el asbesto cemento con año de instalación desde 2001, porque su uso está prohibido en Chile desde ese año (D.S. N° 656/2000 del Ministerio de Salud). En AP son 641 km (6,2% del asbesto cemento), concentrados en SURALIS (450 km, el relleno de 2004) y Aguas Andinas (142 km). Esos tubos producían una tasa de 0,43 fallas/km-año en asbesto cemento de 0 a 10 años.
+
+### Filtros
+
+Los filtros 3 a 5 se aplican **solo al entrenamiento**. La validación 2025 conserva todos los tubos de los materiales del modelo, porque en la práctica hay que predecir toda la red, también la de edad dudosa o material imputado. Así las métricas de validación se pueden comparar entre configuraciones.
+
+Cada filtro se registra en `bitacora`. En orden:
+
+1. **Empresa-año excluidos:** sale `particion = "excluido"` (decisión P-D4).
+2. **Materiales del modelo:** salen `Otros` y `Desconocido`.
+3. **Año de instalación dudoso** (por defecto sí): salen los tubos con año de relleno o marcado como sospechoso. Su edad no es confiable para estimar la curva de edad. Siguen en la red base de la sección 7 con su edad nominal.
+4. **Material imputado** (opcional): para la prueba de sensibilidad de la imputación.
+5. **Outliers 5–95%** (opcional, apagado): mismo criterio que Daniel. Sale todo tubo que en algún año tenga edad, longitud o diámetro fuera de los percentiles 5–95 de entrenamiento. Está apagado porque saca los tubos más viejos y más nuevos, que son los que informan la curva de edad.
+
+```{r filtros}
+bitacora <- tibble(paso = "Panel completo", filas = nrow(panel), fallas = sum(panel$n_fallas))
+registrar <- function(df, paso) {
+  force(df)
+  bitacora <<- bind_rows(bitacora, tibble(paso = paso, filas = nrow(df), fallas = sum(df$n_fallas)))
+  df
+}
+
+faltan <- setdiff(materiales_modelo, unique(panel$material_grupo))
+if (length(faltan) > 0) {
+  stop("Materiales no encontrados en el panel (revisar nombre o codificación UTF-8): ",
+       paste(faltan, collapse = ", "))
+}
+
+muestra <- panel %>%
+  filter(particion %in% c("entrenamiento", "validacion")) %>%
+  registrar("Sin empresa-año excluidos")
+
+muestra <- muestra %>%
+  filter(material_grupo %in% materiales_modelo) %>%
+  registrar("Solo materiales del modelo")
+
+es_val <- function(df) df$particion == "validacion"
+
+if (params$excluir_anio_dudoso && !params$dudoso_como_covariable) {
+  muestra <- muestra %>%
+    filter(es_val(.) | !anio_dudoso) %>%
+    registrar("Sin año de instalación dudoso (solo entrenamiento)")
+}
+
+if (params$excluir_material_imputado) {
+  muestra <- muestra %>%
+    filter(es_val(.) | !material_imputado) %>%
+    registrar("Sin material imputado (solo entrenamiento)")
+}
+
+# "auto": AS desde 2021 (asignación por código de tramo, oficio SISS oct. 2020); AP con todo el panel
+anio_min_train <- if (identical(params$anio_min_train, "auto")) { if (params$red == "AS") 2021 else NULL } else params$anio_min_train
+if (!is.null(anio_min_train)) {
+  muestra <- muestra %>%
+    filter(es_val(.) | anio >= anio_min_train) %>%
+    registrar(paste0("Entrenamiento desde ", anio_min_train))
+}
+
+if (params$filtro_outliers) {
+  thr <- muestra %>%
+    filter(particion == "entrenamiento") %>%
+    summarise(
+      edad_p05 = quantile(edad, 0.05), edad_p95 = quantile(edad, 0.95),
+      long_p05 = quantile(longitud_m, 0.05), long_p95 = quantile(longitud_m, 0.95),
+      diam_p05 = quantile(diametro_mm, 0.05), diam_p95 = quantile(diametro_mm, 0.95)
+    )
+  ids_validos <- muestra %>%
+    dplyr::select(id_tubo, edad, longitud_m, diametro_mm) %>%
+    mutate(dentro = between(edad, thr$edad_p05, thr$edad_p95) &
+                    between(longitud_m, thr$long_p05, thr$long_p95) &
+                    between(diametro_mm, thr$diam_p05, thr$diam_p95)) %>%
+    group_by(id_tubo) %>%
+    summarise(ok = all(dentro), .groups = "drop") %>%
+    filter(ok) %>%
+    pull(id_tubo)
+  muestra <- muestra %>%
+    filter(es_val(.) | id_tubo %in% ids_validos) %>%
+    registrar("Sin outliers 5-95% (solo entrenamiento)")
+}
+
+bitacora %>% mutate(pct_fallas = round(100 * fallas / first(fallas), 1))
+```
+
+### Efecto empresa × año
+
+Las fallas por km de Aguas Andinas AS casi se duplican entre 2019 y 2025, y la subida aparece a la vez en todos los materiales, incluido HDPE, que es red joven. El envejecimiento no produce eso: un año más de edad no duplica la tasa en cuatro años. Apunta a un cambio de nivel de la empresa, por ejemplo en cómo registra o clasifica fallas, o en su operación. Si no se controla, ese salto se carga a la edad, porque edad y año suben juntos, y el modelo subestima 2025.
+
+Por eso el modelo incluye un efecto fijo `empresa_anio`, un nivel distinto para cada empresa en cada año. La edad se identifica comparando tubos de distinta edad dentro de un mismo empresa-año.
+
+Para predecir años sin dato (la validación 2025 y la proyección) se usa el nivel del último año de entrenamiento (`anio_nivel`, por defecto 2024). Ese supuesto mantiene constante el nivel de reporte reciente. Si el aumento resulta ser deterioro real que va a seguir, habrá que modelar una tendencia explícita en la proyección.
+
+```{r preparar}
+anio_ult_train <- max(muestra$anio[muestra$particion == "entrenamiento"])
+anio_nivel <- if (is.null(params$anio_nivel)) anio_ult_train else params$anio_nivel
+
+muestra <- muestra %>%
+  mutate(
+    empresa_anio = if (params$efecto_empresa_anio) paste(empresa, pmin(anio, anio_nivel)) else empresa
+  ) %>%
+  transmute(
+    id_cl = match(id_tubo, unique(id_tubo)), id_tubo,
+    empresa, empresa_anio, anio, particion, n_fallas, edad,
+    material_grupo = factor(material_grupo, levels = materiales_modelo),
+    diametro_mm, log_diametro, longitud_m, log_longitud, f_prev3, anio_dudoso
+  )
+
+ref_empresa_anio <- if (params$efecto_empresa_anio) paste(empresa_ref, anio_nivel) else empresa_ref
+niveles_ea <- unique(muestra$empresa_anio[muestra$particion == "entrenamiento"])
+muestra$empresa_anio <- factor(muestra$empresa_anio, levels = c(ref_empresa_anio, setdiff(sort(niveles_ea), ref_empresa_anio)))
+
+# Tratamiento "covariable" de los años dudosos: los tubos quedan en el ajuste, pero su edad
+# no entra a la pendiente (edad = 0) y reciben un nivel propio por material (grupo_dudoso).
+# Así aportan al nivel de su empresa-año sin contaminar la curva de edad.
+muestra$edad_real <- muestra$edad
+if (params$dudoso_como_covariable) {
+  muestra$edad[muestra$anio_dudoso] <- 0
+  gd <- ifelse(muestra$anio_dudoso, as.character(muestra$material_grupo), "no")
+  niveles_gd <- unique(gd[muestra$particion == "entrenamiento"])
+  muestra$grupo_dudoso <- factor(gd, levels = c("no", setdiff(sort(niveles_gd), "no")))
+} else {
+  muestra$grupo_dudoso <- factor("no")
+}
+```
+
+Con `dudoso_como_covariable: true` los tubos de año dudoso se tratan distinto. No se sacan del entrenamiento: entran con su edad anulada y un nivel propio por material (`grupo_dudoso`). La pendiente de edad se sigue estimando solo con los tubos de edad confiable. El nivel de cada empresa-año, en cambio, usa toda su red, lo que importa en empresas con mucha red dudosa como SURALIS AP (47%). En la proyección λ, todas las cohortes usan la curva de los tubos de edad confiable.
+
+Antes de ajustar se guarda la red vigente del año base (la usa la sección 7) y se libera el panel completo, porque con AP (6,5 millones de filas) la memoria es el cuello de botella.
+
+```{r liberar-memoria}
+red_base <- panel %>%
+  filter(anio == anio_base, orden_generacion == 0, material_grupo %in% materiales_modelo) %>%
+  dplyr::select(empresa, material_grupo, diametro_mm, longitud_m, edad, anio_dudoso)
+
+write_csv(anios_relleno, file.path(out_dir, "anios_instalacion_relleno.csv"))
+rm(panel)
+invisible(gc())
+
+train <- muestra %>% filter(particion == "entrenamiento")
+test  <- muestra %>% filter(particion == "validacion")
+rm(muestra); invisible(gc())
+
+train %>%
+  group_by(empresa, material_grupo) %>%
+  summarise(km_anio = sum(longitud_m) / 1000, fallas = sum(n_fallas), .groups = "drop") %>%
+  mutate(fallas_por_km_anio = round(fallas / km_anio, 3))
+```
+
+`fallas_por_km_anio` es la tasa bruta de entrenamiento: fallas del período divididas por los km-año de exposición, ya que cada fila es un tubo durante un año.
+
+## 3. Modelos de conteo
+
+La especificación es la de Daniel con el efecto empresa × año en lugar de un solo nivel. La edad y el log del diámetro tienen pendiente distinta por material, y la longitud entra como offset. El modelo entrega fallas esperadas por metro y año:
+
+$$\log E[\text{fallas}_{it}] = \log(\text{longitud}_i) + \beta_{m} + \beta^{edad}_{m}\,\text{edad}_{it} + \beta^{diam}_{m}\log(\text{diámetro}_i) + \gamma_{\text{empresa},t}$$
+
+Se ajustan:
+
+- **Poisson:** referencia; supone varianza igual a la media.
+- **Binomial negativa:** modelo principal. θ mide la sobredispersión: mientras más chico, más varianza extra respecto de la Poisson.
+- **ZINB:** opcional (`ajustar_zinb`), lento con millones de filas.
+
+### Motor de ajuste
+
+`MASS::glm.nb` (el que usó Daniel) tiene dos problemas con este panel:
+
+1. **Memoria.** Guarda varias copias densas de la matriz de diseño. Con 3 a 6 millones de filas y unas 60 columnas necesita más de 7 GB.
+2. **θ.** Usa `MASS::theta.ml`, que parte de un estimador de momentos que con tasas por tramo tan bajas queda en torno a 0,00005. Su Newton se detiene ahí. En AS completo eso dio una binomial negativa con peor AIC que la Poisson, lo que es imposible en el óptimo.
+
+`ajustar_conteo()` estima el mismo modelo con la misma verosimilitud: IRLS para los coeficientes, alternado con la estimación de θ, como `glm.nb`. Pero trabaja con matriz dispersa (los dummies son casi todos ceros) y estima θ maximizando la verosimilitud perfil en un intervalo acotado. La sección 3b lo compara con `glm.nb` en una submuestra. Con `motor = "glm.nb"` se usa la función original; en ese caso hay que revisar que su AIC sea menor que el de la Poisson.
+
+```{r motor}
+ajustar_conteo <- function(formula, data, familia = c("negbin", "poisson"), cluster = NULL,
+                           tol = 1e-8, maxit = 50, max_theta_iter = 25) {
+  familia <- match.arg(familia)
+  cl <- if (!is.null(cluster)) data[[cluster]] else NULL
+  mf <- model.frame(formula, data)
+  stopifnot(is.null(cl) || length(cl) == nrow(mf))
+  tt <- attr(mf, "terms")
+  y <- model.response(mf)
+  off <- model.offset(mf); if (is.null(off)) off <- rep(0, length(y))
+  X <- sparse.model.matrix(tt, mf)
+  xlev <- .getXlevels(tt, mf)
+  contr <- attr(model.matrix(tt, mf[seq_len(min(nrow(mf), 1000)), , drop = FALSE]), "contrasts")
+  rm(mf); invisible(gc())
+
+  xtwx <- function(w) {
+    Xw <- X; Xw@x <- X@x * w[X@i + 1L]
+    as.matrix(crossprod(X, Xw))
+  }
+  lin <- function(beta) as.numeric(X %*% beta)
+  loglik <- function(mu, theta) {
+    if (is.infinite(theta)) sum(dpois(y, mu, log = TRUE))
+    else sum(dnbinom(y, size = theta, mu = mu, log = TRUE))
+  }
+
+  irls <- function(beta, theta) {
+    eta <- lin(beta) + off; mu <- exp(eta)
+    ll <- loglik(mu, theta)
+    for (it in seq_len(maxit)) {
+      w <- if (is.infinite(theta)) mu else mu / (1 + mu / theta)
+      z <- (eta - off) + (y - mu) / mu
+      beta_new <- drop(solve(xtwx(w), as.numeric(crossprod(X, w * z))))
+      paso <- 1
+      repeat {
+        b_try <- beta + paso * (beta_new - beta)
+        eta_try <- lin(b_try) + off; mu_try <- exp(eta_try)
+        ll_try <- loglik(mu_try, theta)
+        if (is.finite(ll_try) && ll_try >= ll - 1e-10 || paso < 1e-4) break
+        paso <- paso / 2
+      }
+      cambio <- abs(ll_try - ll) / (abs(ll) + 0.1)
+      beta <- b_try; eta <- eta_try; mu <- mu_try; ll <- ll_try
+      if (cambio < tol) break
+    }
+    list(beta = beta, mu = mu, ll = ll, iter = it)
+  }
+
+  # θ por máxima verosimilitud perfil (μ fijo), buscando en log(θ) entre 1e-4 y 1e4.
+  estimar_theta <- function(mu) {
+    f <- function(lt) -sum(dnbinom(y, size = exp(lt), mu = mu, log = TRUE))
+    th <- exp(optimize(f, c(log(1e-4), log(1e4)), tol = 1e-7)$minimum)
+    h <- th * 1e-3
+    ll <- function(t) sum(dnbinom(y, size = t, mu = mu, log = TRUE))
+    info <- -(ll(th + h) - 2 * ll(th) + ll(th - h)) / h^2
+    structure(th, SE = if (info > 0) 1 / sqrt(info) else NA)
+  }
+
+  beta0 <- c(log(sum(y) / sum(exp(off))), rep(0, ncol(X) - 1))
+  fit <- irls(beta0, Inf)
+  theta <- Inf; se_theta <- NA
+
+  if (familia == "negbin") {
+    for (k in seq_len(max_theta_iter)) {
+      th <- estimar_theta(fit$mu)
+      ll_prev <- fit$ll
+      fit <- irls(fit$beta, as.numeric(th))
+      cambio_theta <- if (is.infinite(theta)) Inf else abs(th - theta) / theta
+      theta <- as.numeric(th); se_theta <- attr(th, "SE")
+      if (cambio_theta < 1e-6 && abs(fit$ll - ll_prev) / abs(ll_prev) < 1e-9) break
+    }
+  }
+
+  w <- if (is.infinite(theta)) fit$mu else fit$mu / (1 + fit$mu / theta)
+  vcov_b <- solve(xtwx(w))
+  names(fit$beta) <- colnames(X)
+  dimnames(vcov_b) <- list(colnames(X), colnames(X))
+  k_par <- ncol(X) + (familia == "negbin")
+
+  # Errores estándar robustos por cluster (sandwich): las filas de un mismo tubo
+  # en distintos años no son independientes. Score de NB2 con enlace log:
+  # x_i (y_i - mu_i) / (1 + mu_i / theta).
+  vcov_cl <- NULL
+  if (!is.null(cl)) {
+    r <- if (is.infinite(theta)) (y - fit$mu) else (y - fit$mu) / (1 + fit$mu / theta)
+    Xs <- X; Xs@x <- X@x * r[X@i + 1L]
+    U <- fac2sparse(factor(cl)) %*% Xs
+    G <- nrow(U)
+    meat <- as.matrix(crossprod(U)) * G / (G - 1)
+    vcov_cl <- vcov_b %*% meat %*% vcov_b
+    dimnames(vcov_cl) <- dimnames(vcov_b)
+    rm(Xs, U); invisible(gc())
+  }
+
+  structure(list(
+    coefficients = fit$beta, vcov = vcov_b, se = sqrt(diag(vcov_b)),
+    vcov_cl = vcov_cl, se_cl = if (is.null(vcov_cl)) NULL else sqrt(diag(vcov_cl)),
+    n_clusters = if (is.null(cl)) NA else length(unique(cl)),
+    theta = theta, SE.theta = se_theta, loglik = fit$ll,
+    aic = -2 * fit$ll + 2 * k_par, n = length(y),
+    terms = delete.response(tt), xlevels = xlev, contrasts = contr, familia = familia
+  ), class = "conteo_liviano")
+}
+
+# Convierte un modelo de glm()/glm.nb() al mismo formato, para que el resto no dependa del motor.
+desde_glm <- function(m) {
+  structure(list(
+    coefficients = coef(m), vcov = vcov(m), se = sqrt(diag(vcov(m))),
+    theta = if (is.null(m$theta)) Inf else m$theta,
+    SE.theta = if (is.null(m$SE.theta)) NA else m$SE.theta,
+    loglik = as.numeric(logLik(m)), aic = AIC(m), n = length(m$y),
+    terms = delete.response(terms(m)), xlevels = m$xlevels, contrasts = m$contrasts,
+    familia = if (is.null(m$theta)) "poisson" else "negbin"
+  ), class = "conteo_liviano")
+}
+
+predecir <- function(modelo, datos) {
+  if (!inherits(modelo, "conteo_liviano")) {
+    return(as.numeric(predict(modelo, newdata = datos, type = "response")))
+  }
+  mf <- model.frame(modelo$terms, datos, xlev = modelo$xlevels)
+  X <- sparse.model.matrix(modelo$terms, mf)
+  off <- model.offset(mf); if (is.null(off)) off <- 0
+  exp(as.numeric(X %*% modelo$coefficients[colnames(X)]) + off)
+}
+```
+
+```{r modelos}
+formula_nb <- n_fallas ~
+  edad * material_grupo +
+  log_diametro * material_grupo +
+  empresa_anio +
+  offset(log_longitud)
+if (params$dudoso_como_covariable) formula_nb <- update(formula_nb, . ~ . + grupo_dudoso)
+
+t0 <- Sys.time()
+if (params$motor == "glm.nb") {
+  m_poisson <- desde_glm(glm(formula_nb, family = poisson(link = "log"), data = train))
+  invisible(gc())
+  m_nb <- desde_glm(glm.nb(formula_nb, data = train))
+} else {
+  m_poisson <- ajustar_conteo(formula_nb, train, familia = "poisson")
+  invisible(gc())
+  m_nb <- ajustar_conteo(formula_nb, train, familia = "negbin", cluster = "id_cl")
+}
+invisible(gc())
+t_ajuste <- Sys.time() - t0
+
+m_zinb <- NULL
+if (params$ajustar_zinb) {
+  m_zinb <- zeroinfl(
+    as.formula(paste(paste(deparse(formula_nb), collapse = " "), "| edad + material_grupo")),
+    dist = "negbin", data = train
+  )
+}
+
+t_ajuste
+c(theta = m_nb$theta, se_theta = m_nb$SE.theta, n_train = m_nb$n)
+```
+
+### 3b. Verificación del motor liviano
+
+Se ajusta el mismo modelo con `glm.nb` y con `ajustar_conteo()` en una submuestra de 200.000 filas y se comparan coeficientes, errores estándar y θ. Las diferencias deben ser del orden de la tolerancia numérica.
+
+```{r verificar-motor}
+if (params$motor != "glm.nb") {
+  set.seed(1)
+  sub <- train[sample.int(nrow(train), min(200000, nrow(train))), ]
+  sub$empresa_anio <- droplevels(sub$empresa_anio)
+  sub$grupo_dudoso <- droplevels(sub$grupo_dudoso)
+  ref_glm <- desde_glm(glm.nb(formula_nb, data = sub))
+  ref_liv <- ajustar_conteo(formula_nb, sub, familia = "negbin")
+  # Solo coeficientes identificados en la submuestra: un empresa-año sin fallas en
+  # 200.000 filas tiene estimador → -∞ y error estándar enorme en ambos motores.
+  comunes <- intersect(names(ref_glm$coefficients), names(ref_liv$coefficients))
+  comunes <- comunes[is.finite(ref_glm$se[comunes]) & ref_glm$se[comunes] < 5]
+  verificacion_motor <- tibble(
+    coef_comparados = length(comunes),
+    max_dif_coef = max(abs(ref_glm$coefficients[comunes] - ref_liv$coefficients[comunes]), na.rm = TRUE),
+    max_dif_se = max(abs(ref_glm$se[comunes] - ref_liv$se[comunes]), na.rm = TRUE),
+    theta_glm_nb = ref_glm$theta,
+    theta_liviano = ref_liv$theta
+  )
+  rm(sub, ref_glm, ref_liv); invisible(gc())
+  verificacion_motor
+}
+```
+
+Si `theta_glm_nb` sale muy distinto de `theta_liviano`, lo más probable es que `glm.nb` haya caído en el problema de `theta.ml` descrito arriba. Ese caso se reconoce porque el AIC de `glm.nb` queda peor que el de la Poisson.
+
+### Coeficientes
+
+```{r coeficientes}
+tabla_coef <- function(m) {
+  se_rob <- if (!is.null(m$se_cl)) m$se_cl else m$se
+  tibble(termino = names(m$coefficients), estimador = unname(m$coefficients),
+         error_std_modelo = unname(m$se), error_std = unname(se_rob)) %>%
+    mutate(
+      z = estimador / error_std,
+      p_valor = 2 * pnorm(-abs(z)),
+      irr = exp(estimador),
+      irr_ic95_inf = exp(estimador - 1.96 * error_std),
+      irr_ic95_sup = exp(estimador + 1.96 * error_std)
+    )
+}
+coefs_nb <- tabla_coef(m_nb)
+coefs_nb %>% filter(!grepl("^empresa_anio", termino))
+```
+
+`error_std` es robusto por tubo (cluster en `id_tubo`). Un mismo tubo aparece hasta 9 veces, una por año, y esas filas no son independientes. `error_std_modelo` es el error sin esa corrección, y la diferencia entre ambos muestra cuánto se subestimaba la incertidumbre. Los valores p y los intervalos usan el robusto.
+
+`irr` es la razón de tasas (`exp(estimador)`). En los términos de edad es el cambio multiplicativo de la tasa por cada año más de edad en el material de referencia; para los demás materiales hay que sumar la interacción, que es lo que hace la tabla siguiente.
+
+```{r pendientes-edad}
+b <- m_nb$coefficients; V <- if (!is.null(m_nb$vcov_cl)) m_nb$vcov_cl else m_nb$vcov
+ref <- materiales_modelo[1]
+pendiente <- function(base, inter) {
+  nm <- c(base, inter)[c(TRUE, !is.na(inter) && inter %in% names(b))]
+  g <- setNames(rep(1, length(nm)), nm)
+  c(est = sum(b[nm]), se = sqrt(drop(t(g) %*% V[nm, nm, drop = FALSE] %*% g)))
+}
+pendientes_edad <- bind_rows(lapply(materiales_modelo, function(m) {
+  e <- pendiente("edad", if (m == ref) NA else paste0("edad:material_grupo", m))
+  d <- pendiente("log_diametro", if (m == ref) NA else paste0("material_grupo", m, ":log_diametro"))
+  tibble(material_grupo = m,
+         beta_edad = e[["est"]], se_edad = e[["se"]],
+         cambio_pct_por_anio = 100 * (exp(e[["est"]]) - 1),
+         ic95_inf_pct = 100 * (exp(e[["est"]] - 1.96 * e[["se"]]) - 1),
+         ic95_sup_pct = 100 * (exp(e[["est"]] + 1.96 * e[["se"]]) - 1),
+         beta_log_diam = d[["est"]], se_log_diam = d[["se"]])
+}))
+pendientes_edad
+```
+
+`cambio_pct_por_anio` es cuánto sube la tasa de fallas por cada año más de edad en ese material, con su intervalo de confianza de 95%. `beta_log_diam` es la elasticidad respecto del diámetro: −0,5 significa que, si el diámetro sube 10%, la tasa por metro cae cerca de 5%.
+
+### Nivel por empresa y año
+
+`irr_vs_ref` es la tasa de cada empresa-año relativa a la referencia (Aguas Andinas en `anio_nivel`), con igual material, diámetro y edad. Dentro de una misma empresa, la evolución entre años muestra el cambio de nivel no explicado por envejecimiento.
+
+```{r efecto-empresa-anio}
+efecto_ea <- coefs_nb %>%
+  filter(grepl("^empresa_anio", termino)) %>%
+  transmute(empresa_anio = sub("^empresa_anio", "", termino), irr_vs_ref = irr) %>%
+  bind_rows(tibble(empresa_anio = ref_empresa_anio, irr_vs_ref = 1)) %>%
+  tidyr::separate(empresa_anio, into = c("empresa", "anio"), sep = " (?=[0-9]{4}$)", fill = "right") %>%
+  arrange(empresa, anio)
+
+if (params$efecto_empresa_anio) {
+  efecto_ea %>%
+    mutate(irr_vs_ref = round(irr_vs_ref, 2)) %>%
+    tidyr::pivot_wider(names_from = anio, values_from = irr_vs_ref)
+} else efecto_ea
+```
+
+## 4. Evaluación en validación (2025)
+
+Indicadores:
+
+- **MAE:** error absoluto medio por tubo-año, en fallas.
+- **RMSE:** raíz del error cuadrático medio; castiga más los errores grandes.
+- **Devianza Poisson media:** compara conteo observado y esperado como conteos. Sirve para comparar modelos sobre los mismos datos; más bajo es mejor.
+- **Obs / Pred:** fallas observadas en 2025 divididas por predichas. Mayor que 1 = el modelo subestima.
+- **Captura top 10%:** se ordenan los tubos por tasa predicha por metro y se mide qué porcentaje de las fallas reales de 2025 cayó en el 10% de la longitud de red con mayor riesgo. Es el indicador más cercano a priorizar reposición. Sin información, la captura sería 10%.
+
+Con casi todos los tubos en cero fallas, MAE y RMSE quedan bajos y parecidos entre modelos. Para comparar sirven más la devianza, Obs / Pred y la captura.
+
+Que la binomial negativa y la Poisson den casi las mismas predicciones es esperable: con la misma especificación, la binomial negativa cambia la varianza, no la media. Su aporte está en la verosimilitud (AIC) y en errores estándar e intervalos correctos, no en la precisión puntual.
+
+```{r prediccion}
+test$pred_poisson <- predecir(m_poisson, test)
+test$pred_nb <- predecir(m_nb, test)
+if (!is.null(m_zinb)) test$pred_zinb <- predecir(m_zinb, test)
+
+devianza_poisson <- function(y, mu) {
+  mu <- pmax(mu, 1e-12)
+  mean(2 * (ifelse(y > 0, y * log(y / mu), 0) - (y - mu)))
+}
+
+captura_top <- function(y, mu, longitud, share = 0.10) {
+  orden <- order(mu / longitud, decreasing = TRUE)
+  long_acum <- cumsum(longitud[orden]) / sum(longitud)
+  sum(y[orden][long_acum <= share]) / sum(y)
+}
+
+metricas <- function(df, col_pred, nombre = sub("pred_", "", col_pred)) {
+  y <- df$n_fallas; mu <- df[[col_pred]]
+  tibble(
+    modelo = nombre,
+    mae = mean(abs(y - mu)),
+    rmse = sqrt(mean((y - mu)^2)),
+    devianza_media = devianza_poisson(y, mu),
+    fallas_obs = sum(y),
+    fallas_pred = sum(mu),
+    obs_pred = sum(y) / sum(mu),
+    captura_top10 = captura_top(y, mu, df$longitud_m)
+  )
+}
+
+cols_pred <- grep("^pred_", names(test), value = TRUE)
+metricas_test <- bind_rows(lapply(cols_pred, function(cl) metricas(test, cl)))
+
+metricas_ajuste <- tibble(
+  modelo = c("poisson", "nb"),
+  aic = c(m_poisson$aic, m_nb$aic),
+  theta = c(NA, m_nb$theta)
+)
+
+metricas_test
+metricas_ajuste
+```
+
+### Prueba de exceso de ceros (¿hace falta la ZINB?)
+
+La ZINB solo se justifica si hay más tramo-año sin fallas de los que la binomial negativa ya predice. Se compara, en la validación 2025, el número observado de tramo-año con 0, 1, 2, 3, 4 y 5 o más fallas contra el número esperado bajo cada modelo: Σᵢ P(Y = k | μᵢ, θ). Si la binomial negativa reproduce los ceros (razón observado/esperado ≈ 1), la parte de inflación de ceros no tiene nada que explicar y no se ajusta.
+
+```{r prueba-ceros}
+k_max <- 5
+dist_conteos <- function(y, mu, theta) {
+  esperado <- sapply(0:(k_max - 1), function(k) {
+    if (is.infinite(theta)) sum(dpois(k, mu)) else sum(dnbinom(k, size = theta, mu = mu))
+  })
+  esperado <- c(esperado, length(y) - sum(esperado))
+  observado <- c(sapply(0:(k_max - 1), function(k) sum(y == k)), sum(y >= k_max))
+  list(esperado = esperado, observado = observado)
+}
+dp <- dist_conteos(test$n_fallas, test$pred_poisson, Inf)
+dn <- dist_conteos(test$n_fallas, test$pred_nb, m_nb$theta)
+prueba_ceros <- tibble(
+  fallas_en_el_anio = c(as.character(0:(k_max - 1)), paste0(k_max, " o más")),
+  tramo_anio_observados = dn$observado,
+  esperados_poisson = round(dp$esperado),
+  esperados_nb = round(dn$esperado),
+  obs_esp_poisson = round(dp$observado / dp$esperado, 3),
+  obs_esp_nb = round(dn$observado / dn$esperado, 3)
+)
+prueba_ceros
+```
+
+`obs_esp_*` es la razón entre tramo-año observados y esperados con ese número de fallas. La Poisson subestima los ceros y los conteos altos a la vez, que es la firma de la sobredispersión. Si la binomial negativa deja la razón de ceros en torno a 1, el exceso de ceros ya está explicado por la sobredispersión y la ZINB no se justifica.
+
+### Calibración por empresa y material
+
+`obs_pred` cerca de 1 en cada grupo indica que el modelo acierta el nivel de fallas de ese segmento. Un nivel global correcto puede esconder empresas o materiales sesgados.
+
+```{r calibracion-grupos}
+calib <- function(df, ...) {
+  df %>%
+    group_by(...) %>%
+    summarise(km = sum(longitud_m) / 1000, fallas_obs = sum(n_fallas), fallas_pred = sum(pred_nb), .groups = "drop") %>%
+    mutate(obs_pred = fallas_obs / fallas_pred)
+}
+calib_empresa <- calib(test, empresa)
+calib_material <- calib(test, material_grupo)
+calib_dudoso <- calib(test, empresa, anio_dudoso)
+calib_empresa
+calib_material
+```
+
+### Calibración por decil de riesgo
+
+Los tubos se ordenan por tasa predicha por metro y se cortan en 10 grupos de igual longitud. Si el modelo discrimina bien, la tasa observada sube de decil en decil y queda cerca de la predicha.
+
+```{r calibracion-deciles}
+calib_deciles <- function(df, col_pred) {
+  df %>%
+    mutate(tasa_pred = .data[[col_pred]] / longitud_m) %>%
+    arrange(tasa_pred) %>%
+    mutate(decil = pmin(10, floor(10 * cumsum(longitud_m) / sum(longitud_m)) + 1)) %>%
+    group_by(decil) %>%
+    summarise(km = sum(longitud_m) / 1000, fallas_obs = sum(n_fallas),
+              fallas_pred = sum(.data[[col_pred]]), .groups = "drop") %>%
+    mutate(fallas_km_obs = fallas_obs / km, fallas_km_pred = fallas_pred / km)
+}
+calib_decil <- calib_deciles(test, "pred_nb")
+calib_decil
+```
+
+```{r grafico-calibracion, fig.width=6, fig.height=4}
+plot(calib_decil$decil, calib_decil$fallas_km_obs, type = "b", pch = 19,
+     ylim = range(0, calib_decil$fallas_km_obs, calib_decil$fallas_km_pred),
+     xlab = "Decil de riesgo predicho (igual longitud)", ylab = "Fallas por km en 2025",
+     main = paste("Calibración", red, "- binomial negativa"))
+lines(calib_decil$decil, calib_decil$fallas_km_pred, type = "b", pch = 1, lty = 2)
+legend("topleft", c("Observado", "Predicho"), pch = c(19, 1), lty = c(1, 2), bty = "n")
+```
+
+## 5. Curva de edad por material
+
+Tasa predicha por km-año según edad, para un diámetro típico de cada material y el nivel de Aguas Andinas en `anio_nivel`. Las líneas solo cubren el rango de edades observado en entrenamiento para cada material. Sirve para revisar que la forma de la curva sea razonable antes de usar λ en la optimización.
+
+```{r curva-edad, fig.width=7, fig.height=4.5}
+rangos <- train %>%
+  filter(!anio_dudoso) %>%
+  group_by(material_grupo) %>%
+  summarise(edad_min = quantile(edad, 0.01), edad_max = quantile(edad, 0.99),
+            diam = median(diametro_mm), edad_ref = median(edad), .groups = "drop")
+# Rango de edad observado por material: lo usa el criterio de plausibilidad de λ (sección 8).
+rango_obs <- rangos %>%
+  transmute(material_grupo = as.character(material_grupo), edad_min_obs = edad_min,
+            edad_max_obs = edad_max, edad_ref)
+curva <- rangos %>%
+  rowwise() %>%
+  reframe(material_grupo, diam, edad = seq(edad_min, edad_max)) %>%
+  mutate(material_grupo = factor(material_grupo, levels = materiales_modelo),
+         log_diametro = log(diam), log_longitud = log(1000),
+         empresa_anio = factor(ref_empresa_anio, levels = levels(train$empresa_anio)),
+         grupo_dudoso = factor("no", levels = levels(train$grupo_dudoso)))
+curva$fallas_km <- predecir(m_nb, curva)
+
+cols <- seq_along(materiales_modelo)
+plot(NA, xlim = range(curva$edad), ylim = c(0, max(curva$fallas_km)),
+     xlab = "Edad (años)", ylab = "Fallas por km-año", main = paste("Curva de edad", red))
+for (i in cols) {
+  s <- curva[curva$material_grupo == materiales_modelo[i], ]
+  lines(s$edad, s$fallas_km, col = i, lwd = 2)
+}
+legend("topleft", materiales_modelo, col = cols, lwd = 2, bty = "n")
+```
+
+### 5b. Chequeo de forma: edad lineal vs splines
+
+El modelo supone que el log de la tasa crece linealmente con la edad, es decir, crecimiento exponencial. Para revisar ese supuesto se ajusta la misma especificación con un spline natural de 4 grados de libertad en la edad, por material, y se comparan AIC, devianza en 2025 y forma de la curva. El spline no se usa para λ: dentro del rango observado sirve de chequeo, y fuera de él el spline natural extrapola lineal en el log, igual que el modelo base.
+
+Hay una advertencia que la forma no resuelve. Con 9 años de panel, cada tubo envejece a lo más 9 años dentro de la muestra. Casi toda la variación de edad viene de comparar tubos instalados en distintas décadas, con distinta tecnología y ubicación, y los tubos viejos que siguen en el catastro son los que sobrevivieron, porque los peores ya se reemplazaron. Ambos efectos aplanan la pendiente estimada. La pendiente es, por lo tanto, una cota inferior del efecto del envejecimiento sobre un mismo tubo.
+
+```{r splines-edad, fig.width=7, fig.height=4.5, eval=params$chequeo_splines}
+library(splines)
+formula_spl <- n_fallas ~
+  ns(edad, df = 4) * material_grupo +
+  log_diametro * material_grupo +
+  empresa_anio +
+  offset(log_longitud)
+# Para no duplicar la memoria del ajuste principal, el chequeo usa una muestra de tubos
+# (todos sus años) de hasta 2 millones de filas, y ajusta lineal y spline sobre esa misma muestra.
+max_filas_chequeo <- 2e6
+if (nrow(train) > max_filas_chequeo) {
+  set.seed(1)
+  ids <- unique(train$id_cl)
+  ids_sub <- sample(ids, floor(length(ids) * max_filas_chequeo / nrow(train)))
+  train_chk <- train[train$id_cl %in% ids_sub, ]
+} else train_chk <- train
+train_chk$empresa_anio <- droplevels(train_chk$empresa_anio)
+
+m_lin_chk <- ajustar_conteo(formula_nb, train_chk, familia = "negbin")
+m_spl <- ajustar_conteo(formula_spl, train_chk, familia = "negbin")
+rm(train_chk); invisible(gc())
+pred_lin_chk <- predecir(m_lin_chk, test)
+pred_spl_chk <- predecir(m_spl, test)
+
+comparacion_forma <- tibble(
+  forma = c("lineal en edad", "spline ns(edad, 4)"),
+  filas_ajuste = m_spl$n,
+  aic = c(m_lin_chk$aic, m_spl$aic),
+  devianza_2025 = c(devianza_poisson(test$n_fallas, pred_lin_chk), devianza_poisson(test$n_fallas, pred_spl_chk)),
+  captura_top10 = c(captura_top(test$n_fallas, pred_lin_chk, test$longitud_m),
+                    captura_top(test$n_fallas, pred_spl_chk, test$longitud_m))
+)
+comparacion_forma
+rm(pred_lin_chk, pred_spl_chk)
+
+curva$fallas_km_lin_chk <- predecir(m_lin_chk, curva)
+curva$fallas_km_spl <- predecir(m_spl, curva)
+plot(NA, xlim = range(curva$edad), ylim = c(0, max(curva$fallas_km_lin_chk, curva$fallas_km_spl)),
+     xlab = "Edad (años)", ylab = "Fallas por km-año", main = paste("Lineal (—) vs spline (- -),", red))
+for (i in cols) {
+  s <- curva[curva$material_grupo == materiales_modelo[i], ]
+  lines(s$edad, s$fallas_km_lin_chk, col = i, lwd = 2)
+  lines(s$edad, s$fallas_km_spl, col = i, lwd = 2, lty = 2)
+}
+legend("topleft", materiales_modelo, col = cols, lwd = 2, bty = "n")
+rm(m_spl, m_lin_chk); invisible(gc())
+```
+
+Si el spline baja mucho el AIC y su curva se dobla dentro del rango observado (por ejemplo, sube y después cae), la forma exponencial es una simplificación y conviene decirlo en la memoria. Si las curvas se superponen, la forma lineal en el log es adecuada dentro de los datos.
+
+## 6. Modelo de priorización con historial
+
+El modelo de la sección 3 predice con atributos de cohorte (material, diámetro, edad, empresa). Eso es lo que necesita la optimización, que trabaja por cohortes. Pero las fallas se repiten en los mismos tubos más de lo que esos atributos explican, sobre todo en AS (ver la tabla de `f_prev3` en la sección 1). Este modelo agrega `log(1 + f_prev3)` para medir cuánto mejora la priorización tramo a tramo. Se entrena desde 2020 para que la ventana de 3 años esté completa.
+
+Sus coeficientes de edad y material no reemplazan a los del modelo de cohortes. Al condicionar en el historial, absorben parte del efecto de la edad, que actúa justamente a través de fallas previas.
+
+```{r modelo-historial}
+m_hist <- NULL
+if (params$modelo_historial) {
+  formula_hist <- update(formula_nb, . ~ . + log1p(f_prev3))
+  train_h <- train %>% filter(anio >= anio_inicio_historial)
+  train_h$empresa_anio <- droplevels(train_h$empresa_anio)
+  train_h$grupo_dudoso <- droplevels(train_h$grupo_dudoso)
+  rm(train); invisible(gc())
+  m_hist <- ajustar_conteo(formula_hist, train_h, familia = "negbin", cluster = "id_cl")
+  rm(train_h); invisible(gc())
+
+  test$pred_nb_historial <- predecir(m_hist, test)
+  metricas_test <- bind_rows(metricas_test, metricas(test, "pred_nb_historial"))
+  metricas_ajuste <- bind_rows(metricas_ajuste, tibble(modelo = "nb_historial (desde 2020)", aic = m_hist$aic, theta = m_hist$theta))
+  calib_decil_hist <- calib_deciles(test, "pred_nb_historial")
+
+  tabla_coef(m_hist) %>% filter(termino == "log1p(f_prev3)")
+}
+```
+
+`irr` de `log1p(f_prev3)` es el factor por el que se multiplica la tasa cuando `1 + f_prev3` se multiplica por e (≈ 2,7). Por ejemplo, al pasar de 0 a 2 fallas previas en los últimos 3 años.
+
+```{r metricas-finales}
+metricas_test
+# Predicciones fila a fila de la validación, para el benchmark contra los modelos de supervivencia (Fase 4)
+test %>%
+  dplyr::select(id_tubo, anio, n_fallas, any_of(c("pred_nb", "pred_nb_historial"))) %>%
+  write_csv(file.path(out_dir, "predicciones_validacion_nb.csv.gz"))
+```
+
+## 7. Tasas por cohorte y edad (λ)
+
+Como en Daniel, una cohorte agrupa tubos de igual material y diámetro en el año base, ahora también por empresa. Para cada cohorte y cada edad de 0 a `max_edad` se predice con el modelo de cohortes (sección 3) la tasa esperada de fallas por metro y año (λ), al nivel de la empresa en `anio_nivel`. Es la entrada de la etapa de optimización.
+
+El estado inicial usa solo la red vigente en 2025 (`orden_generacion == 0`), sin el tubo anterior de los tramos renovados. Incluye los tubos con año de instalación dudoso, porque son red real, pero su edad nominal no es confiable. Con `edad_lcc_dudosos: "mediana"` (base) se les asigna la mediana de edad, ponderada por km, de los tubos confiables de su misma empresa, material y diámetro. Si los km confiables del grupo no alcanzan a la mitad de los km dudosos, se usa empresa y material, y luego solo material. Es la imputación por mediana de grupo, el método más común según Hastie et al. (2013), citado por Jenkins et al. (2014). Jenkins et al. asignan las fechas desconocidas con el mismo principio (el año típico del material en esa zona), pero con juicio experto de la empresa, que aquí no está disponible. Con `"nominal"` se usa la edad del catastro. Ambas versiones se exportan (`edad_inicial.csv` y `edad_inicial_nominal.csv` o `edad_inicial_imputada.csv`) para correr el LCC como sensibilidad. `pct_km_edad_dudosa` indica qué parte de cada cohorte tiene ese problema.
+
+Para edades fuera del rango observado en entrenamiento (ver sección 5), λ es una extrapolación de la forma exponencial del modelo. Hay que tratarla con cuidado en el horizonte de 30 años.
+
+```{r cohortes}
+cohortes_info <- red_base %>%
+  group_by(empresa, material_grupo, diametro_mm) %>%
+  summarise(
+    n_tramos = n(),
+    long_total_m = sum(longitud_m),
+    edad_prom = weighted.mean(edad, longitud_m),
+    pct_km_edad_dudosa = 100 * sum(longitud_m[anio_dudoso]) / sum(longitud_m),
+    .groups = "drop"
+  ) %>%
+  arrange(empresa, material_grupo, diametro_mm) %>%
+  mutate(cohorte_id = row_number(), .before = 1)
+
+# Edad de los tubos dudosos para el LCC: mediana ponderada por km de los tubos confiables
+# del mismo grupo (empresa x material x diámetro; si no hay, empresa x material; si no, material).
+# Imputación por mediana de grupo: el método más común según Hastie et al. (2013), citado por Jenkins et al. (2014).
+med_pond <- function(x, w) { o <- order(x); x[o][which(cumsum(w[o]) >= sum(w) / 2)[1]] }
+# Un grupo solo sirve de referencia si sus km confiables son al menos la mitad de los km dudosos
+# que se le imputan; si no, se sube al nivel siguiente.
+confiables <- red_base %>% filter(!anio_dudoso)
+km_dud <- function(...) red_base %>% filter(anio_dudoso) %>% group_by(...) %>% summarise(km_d = sum(longitud_m), .groups = "drop")
+m1 <- confiables %>% group_by(empresa, material_grupo, diametro_mm) %>%
+  summarise(e1 = med_pond(edad, longitud_m), km_c = sum(longitud_m), .groups = "drop") %>%
+  left_join(km_dud(empresa, material_grupo, diametro_mm), by = c("empresa", "material_grupo", "diametro_mm")) %>%
+  mutate(e1 = if_else(km_c >= 0.5 * coalesce(km_d, 0), e1, NA_real_)) %>% dplyr::select(-km_c, -km_d)
+m2 <- confiables %>% group_by(empresa, material_grupo) %>%
+  summarise(e2 = med_pond(edad, longitud_m), km_c = sum(longitud_m), .groups = "drop") %>%
+  left_join(km_dud(empresa, material_grupo), by = c("empresa", "material_grupo")) %>%
+  mutate(e2 = if_else(km_c >= 0.5 * coalesce(km_d, 0), e2, NA_real_)) %>% dplyr::select(-km_c, -km_d)
+m3 <- confiables %>% group_by(material_grupo) %>%
+  summarise(e3 = med_pond(edad, longitud_m), km_c = sum(longitud_m), .groups = "drop") %>%
+  left_join(km_dud(material_grupo), by = "material_grupo") %>%
+  mutate(e3 = if_else(km_c >= 0.5 * coalesce(km_d, 0), e3, NA_real_)) %>% dplyr::select(-km_c, -km_d)
+# Si ni el material completo cumple la regla (p. ej. AS hormigón armado: 92% de sus km son dudosos de ESSBIO),
+# no hay referencia representativa y se conserva la edad nominal; queda como escenario de sensibilidad.
+red_base <- red_base %>%
+  left_join(m1, by = c("empresa", "material_grupo", "diametro_mm")) %>%
+  left_join(m2, by = c("empresa", "material_grupo")) %>%
+  left_join(m3, by = "material_grupo") %>%
+  mutate(edad_imputada = if_else(anio_dudoso, coalesce(e1, e2, e3, edad), edad)) %>%
+  dplyr::select(-e1, -e2, -e3)
+
+armar_edad_inicial <- function(col) red_base %>%
+  left_join(cohortes_info %>% dplyr::select(cohorte_id, empresa, material_grupo, diametro_mm),
+            by = c("empresa", "material_grupo", "diametro_mm")) %>%
+  mutate(edad = pmin(.data[[col]], max_edad)) %>%
+  group_by(cohorte_id, edad) %>%
+  summarise(long_block_m = sum(longitud_m), .groups = "drop") %>%
+  complete(cohorte_id, edad = 0:max_edad, fill = list(long_block_m = 0)) %>%
+  arrange(cohorte_id, edad)
+
+edad_inicial_nominal  <- armar_edad_inicial("edad")
+edad_inicial_imputada <- armar_edad_inicial("edad_imputada")
+edad_inicial <- if (params$edad_lcc_dudosos == "nominal") edad_inicial_nominal else edad_inicial_imputada
+
+red_base %>% filter(anio_dudoso) %>% group_by(empresa, material_grupo) %>%
+  summarise(km = sum(longitud_m) / 1000,
+            edad_nominal = weighted.mean(edad, longitud_m),
+            edad_imputada = weighted.mean(edad_imputada, longitud_m), .groups = "drop") %>%
+  write_csv(file.path(out_dir, "edad_dudosos_nominal_vs_imputada.csv"))
+
+grid <- cohortes_info %>%
+  dplyr::select(cohorte_id, empresa, material_grupo, diametro_mm) %>%
+  crossing(edad = 0:max_edad) %>%
+  mutate(
+    material_grupo = factor(material_grupo, levels = materiales_modelo),
+    empresa_anio = if (params$efecto_empresa_anio) paste(empresa, anio_nivel) else as.character(empresa),
+    log_diametro = log(diametro_mm),
+    log_longitud = 0,
+    grupo_dudoso = "no"
+  )
+
+grid$lambda_per_m <- predecir(m_nb, grid)
+
+lambda_age <- grid %>%
+  transmute(cohorte_id, edad, lambda_per_m, lambda_per_km = 1000 * lambda_per_m) %>%
+  arrange(cohorte_id, edad)
+
+cohortes_info %>%
+  group_by(empresa) %>%
+  summarise(cohortes = n(), km = sum(long_total_m) / 1000,
+            pct_km_edad_dudosa = round(100 * sum(long_total_m * pct_km_edad_dudosa / 100) / sum(long_total_m), 1),
+            .groups = "drop")
+```
+
+### 7b. λ para el LCC: piso de envejecimiento (supuesto del autor)
+
+Una pendiente de edad baja, nula o negativa deja λ casi plana, y entonces el optimizador nunca repone esas cohortes por envejecimiento. Este archivo no interpreta eso como "el material no envejece", pero tampoco lo puede demostrar con estos datos. Los argumentos son:
+
+1. **La forma exponencial es la clásica.** El modelo de Shamir y Howard (1979), revisado por Kleiner y Rajani (2001), es N(t) = N(t₀)·e^{A(t+g)}, con A el coeficiente de crecimiento anual de la tasa de fallas.
+2. **Una ventana corta puede no mostrar el efecto de la edad.** Martins, Leitão y Amado (2013), con datos de Lisboa, reportan que el efecto de la edad "no fue notable" en la mayoría de los materiales. Que eso se deba a la ventana corta o al sesgo de supervivencia es interpretación de esta memoria, no de ellos.
+3. **Cifras de referencia, de Snider (2021).** Son proyecciones contrafactuales con Random Survival Forest para tuberías metálicas de ciudades canadienses, no mediciones:
+   - hierro dúctil de la Ciudad A sin rehabilitación: de 0,15 a 0,20 fallas/km/año entre 1985 y 2019 (≈ 0,85–0,9% anual);
+   - hierro fundido post-1941 de la Ciudad B sin rehabilitación: de cerca de 0,20 a 0,25 al 2035;
+   - hierro dúctil de la Ciudad B con rehabilitación: de 0,045 a 0,055 entre 2019 y 2035 (≈ 1,3% anual);
+   - en sentido contrario, el hierro fundido post-1941 de la Ciudad A **baja** incluso sin rehabilitación, y Snider lo atribuye a factores fuera de su modelo.
+
+Por eso `lambda_age_lcc` aplica un **piso de envejecimiento de 0,87% anual** (parámetro `pendiente_minima_pct`). Es un **supuesto del autor**, calibrado por analogía con la cifra del hierro dúctil de la Ciudad A. No es "el menor crecimiento documentado" ni una ley general: la propia fuente muestra una cohorte que decrece. Los materiales cuya pendiente estimada es menor que el piso, incluidas las no significativas o negativas, conservan su nivel estimado en la edad de referencia del material y desde ahí crecen al ritmo del piso. Los demás quedan igual. El supuesto se acompaña de una sensibilidad con 0,5% y 1,4% anual (Fase 6).
+
+Advertencias:
+
+- **Es un supuesto, no un resultado.** La tabla muestra qué materiales y qué % de la red dependen de él.
+- **Viene de redes de agua potable metálicas de Canadá.** En AS se aplica por analogía; la literatura de alcantarillado del proyecto (Kley y Caradot, 2013; Caradot et al., 2017, 2018) modela clases de condición con CCTV, no tasas de falla. Kley y Caradot (2013) distinguen el deterioro estructural (grietas, fracturas, colapso) del hidráulico (raíces, depósitos, obstrucción): son procesos distintos, lo que no dice nada a favor de reponer por obstrucciones.
+
+```{r lambda-lcc}
+piso_pct <- params$pendiente_minima_pct
+b_ref <- if (is.null(piso_pct)) NA_real_ else log(1 + piso_pct / 100)
+debiles <- if (is.na(b_ref)) character(0) else
+  pendientes_edad %>% filter(beta_edad < b_ref) %>% pull(material_grupo)
+km_mat <- red_base %>% group_by(material_grupo) %>% summarise(km = sum(longitud_m) / 1000, .groups = "drop")
+
+lambda_age_lcc <- lambda_age
+if (params$ajuste_pendiente_lcc && length(debiles) > 0 && is.finite(b_ref)) {
+  ancla <- grid %>%
+    distinct(cohorte_id, empresa, material_grupo, diametro_mm, empresa_anio, log_diametro, log_longitud, grupo_dudoso) %>%
+    filter(material_grupo %in% debiles) %>%
+    left_join(rango_obs %>% dplyr::select(material_grupo, edad_ref), by = "material_grupo") %>%
+    mutate(edad = edad_ref, material_grupo = factor(material_grupo, levels = materiales_modelo))
+  ancla$lambda_ref <- predecir(m_nb, ancla)
+  lambda_age_lcc <- lambda_age %>%
+    left_join(ancla %>% dplyr::select(cohorte_id, edad_ref, lambda_ref), by = "cohorte_id") %>%
+    mutate(
+      lambda_per_m = ifelse(is.na(lambda_ref), lambda_per_m, lambda_ref * exp(b_ref * (edad - edad_ref))),
+      lambda_per_km = 1000 * lambda_per_m
+    ) %>%
+    dplyr::select(cohorte_id, edad, lambda_per_m, lambda_per_km)
+}
+
+ajuste_lcc <- pendientes_edad %>%
+  dplyr::select(material_grupo, cambio_pct_por_anio, ic95_inf_pct, ic95_sup_pct) %>%
+  left_join(km_mat, by = "material_grupo") %>%
+  mutate(
+    piso_pct = if (is.null(piso_pct)) NA_real_ else piso_pct,
+    usa_piso = material_grupo %in% debiles,
+    crec_lcc_pct = ifelse(usa_piso, piso_pct, cambio_pct_por_anio),
+    pct_km_red = 100 * km / sum(km)
+  )
+ajuste_lcc
+```
+
+`pct_km_red` de los materiales con `usa_piso = TRUE` es la parte de la red cuya curva de envejecimiento en el LCC viene de la literatura y no del modelo.
+
+## 8. Plausibilidad de λ(edad) a 30 años
+
+Criterio para el LCC y para el benchmark con ML. Se evalúa sobre la trayectoria real de la red: cada bloque de km de cada cohorte envejece desde su edad en 2025 (e0) hasta e0 + 30. Indicadores, ponderados por km de red:
+
+- **`pct_km_lambda_no_positiva`:** % de la red cuya λ es cero, negativa o no finita en algún año de la trayectoria. Debe ser 0.
+- **`pct_km_no_monotona`:** % de la red cuya λ baja en algún año de la trayectoria. Debe ser 0: un tubo no se vuelve más confiable al envejecer.
+- **`mult_horizonte_mediana` (p10, p90):** cuántas veces se multiplica λ entre hoy y 30 años más. Si es ≈ 1, la curva no le da al LCC ninguna razón para reponer.
+- **`pct_km_anio_extrapolados`:** % de los km-año de la trayectoria que caen en edades sobre el máximo observado en entrenamiento para ese material. Mide cuánto del LCC depende de extrapolar.
+- **`crec_anual_extrap_pct` y `pct_km_plana_en_extrap`:** crecimiento anual de λ en las edades no observadas, y % de esa red que crece menos que el piso de la literatura (0,87% anual; ver 7b). Una curva que crece menos que cualquier cohorte documentada sin intervención se considera plana. Aquí fallan los árboles, que extrapolan constante.
+- **`pasa`:** verdadero si λ es positiva, monótona y no plana en extrapolación para toda la red.
+
+`proyeccion_sin_reposicion` suma km × λ de toda la red año a año, sin reponer nada. Es una forma rápida de comparar modelos: un modelo con λ plana proyecta fallas constantes a 30 años.
+
+```{r plausibilidad, fig.width=7, fig.height=4}
+source("evaluar_lambda.R")
+umbral_plano <- if (is.null(params$pendiente_minima_pct)) 0.87 else params$pendiente_minima_pct
+eval_est <- evaluar_lambda(lambda_age, cohortes_info, edad_inicial, rango_obs,
+                           umbral_plano_pct = umbral_plano, modelo = "NB cohortes (λ estimada)")
+eval_lcc <- evaluar_lambda(lambda_age_lcc, cohortes_info, edad_inicial, rango_obs,
+                           umbral_plano_pct = umbral_plano, modelo = "NB cohortes (λ LCC)")
+plausibilidad <- bind_rows(eval_est$resumen, eval_lcc$resumen)
+plausibilidad
+proyeccion <- bind_rows(eval_est$proyeccion, eval_lcc$proyeccion)
+
+plot(NA, xlim = c(0, 30), ylim = range(proyeccion$indice_vs_t0),
+     xlab = "Años desde 2025 (sin reposición)", ylab = "Fallas esperadas (2025 = 1)",
+     main = paste("Proyección sin reposición,", red))
+for (i in seq_along(unique(proyeccion$modelo))) {
+  s <- proyeccion[proyeccion$modelo == unique(proyeccion$modelo)[i], ]
+  lines(s$t, s$indice_vs_t0, lwd = 2, lty = i)
+}
+legend("topleft", unique(proyeccion$modelo), lwd = 2, lty = seq_along(unique(proyeccion$modelo)), bty = "n")
+```
+
+### Fila de benchmark
+
+Una fila por modelo, con métricas de validación 2025 y plausibilidad de λ. El modelo de ML debe agregar su fila con las mismas columnas (ver README) para comparar con los dos criterios a la vez. El modelo con historial no produce λ por cohorte, así que su plausibilidad queda vacía. Sirve para priorizar, no para el LCC.
+
+```{r benchmark}
+fila_plaus <- function(ev) {
+  ev$resumen %>% filter(material_grupo == "TOTAL") %>%
+    dplyr::select(pasa_lambda = pasa, pct_km_lambda_no_positiva, pct_km_no_monotona,
+                  mult_30_mediana = mult_horizonte_mediana, pct_km_anio_extrapolados,
+                  crec_anual_extrap_pct, pct_km_plana_en_extrap)
+}
+benchmark <- bind_rows(
+  metricas_test %>% filter(modelo == "nb") %>%
+    mutate(modelo = "NB cohortes (λ estimada)") %>% bind_cols(fila_plaus(eval_est)),
+  metricas_test %>% filter(modelo == "nb") %>%
+    mutate(modelo = "NB cohortes (λ LCC)") %>% bind_cols(fila_plaus(eval_lcc)),
+  metricas_test %>% filter(modelo == "nb_historial") %>% mutate(modelo = "NB con historial")
+) %>%
+  mutate(red = red, .before = 1) %>%
+  dplyr::select(red, modelo, devianza_media, captura_top10, obs_pred, everything(), -mae, -rmse)
+benchmark
+```
+
+## 9. Exportación
+
+```{r exportar}
+write_csv(bitacora, file.path(out_dir, "bitacora_muestra.csv"))
+write_csv(coefs_nb, file.path(out_dir, "coeficientes_nb.csv"))
+write_csv(pendientes_edad, file.path(out_dir, "pendientes_por_material.csv"))
+write_csv(efecto_ea, file.path(out_dir, "efecto_empresa_anio.csv"))
+write_csv(metricas_test, file.path(out_dir, "metricas_validacion.csv"))
+write_csv(metricas_ajuste, file.path(out_dir, "metricas_ajuste.csv"))
+write_csv(calib_empresa, file.path(out_dir, "calibracion_empresa.csv"))
+write_csv(calib_material, file.path(out_dir, "calibracion_material.csv"))
+write_csv(calib_dudoso, file.path(out_dir, "calibracion_empresa_dudoso.csv"))
+write_csv(calib_decil, file.path(out_dir, "calibracion_deciles.csv"))
+write_csv(cohortes_info, file.path(out_dir, "cohortes_info.csv"))
+write_csv(edad_inicial, file.path(out_dir, "edad_inicial.csv"))
+write_csv(if (params$edad_lcc_dudosos == "nominal") edad_inicial_imputada else edad_inicial_nominal,
+          file.path(out_dir, if (params$edad_lcc_dudosos == "nominal") "edad_inicial_imputada.csv" else "edad_inicial_nominal.csv"))
+write_csv(lambda_age, file.path(out_dir, "lambda_age.csv"))
+write_csv(lambda_age_lcc, file.path(out_dir, "lambda_age_lcc.csv"))
+write_csv(rango_obs, file.path(out_dir, "rango_edad_observado.csv"))
+write_csv(prueba_ceros, file.path(out_dir, "prueba_exceso_ceros.csv"))
+write_csv(curva %>% mutate(material_grupo = as.character(material_grupo), empresa_anio = as.character(empresa_anio)),
+          file.path(out_dir, "curva_edad_material.csv"))
+write_csv(plausibilidad, file.path(out_dir, "plausibilidad_lambda.csv"))
+write_csv(proyeccion, file.path(out_dir, "proyeccion_sin_reposicion.csv"))
+write_csv(benchmark, file.path(out_dir, "benchmark.csv"))
+if (exists("comparacion_forma")) write_csv(comparacion_forma, file.path(out_dir, "comparacion_forma_edad.csv"))
+saveRDS(m_nb, file.path(out_dir, "modelo_nb.rds"))
+if (!is.null(m_hist)) {
+  write_csv(tabla_coef(m_hist), file.path(out_dir, "coeficientes_nb_historial.csv"))
+  write_csv(calib_decil_hist, file.path(out_dir, "calibracion_deciles_historial.csv"))
+  saveRDS(m_hist, file.path(out_dir, "modelo_nb_historial.rds"))
+}
+
+list.files(out_dir)
+```
