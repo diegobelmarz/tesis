@@ -51,7 +51,7 @@ p = p.merge(rel, on=["empresa", "anio_instalacion"], how="left")
 p["anio_dudoso"] = (p.relleno.fillna(False).astype(bool) | p.anio_instalacion_sospechoso.astype(str).str.lower().eq("true")
                     | ((p.material_grupo == "Asbesto Cemento") & (p.anio_instalacion >= 2001))).astype(int)
 
-# coordenadas del tramo (panel espacial del equipo de datos)
+# coordenadas del tramo (base espacial tramo-año)
 xy = pd.read_parquet(RAW, columns=["empresa", "ID_Tramo", "x_centroide", "y_centroide"]).drop_duplicates(["empresa", "ID_Tramo"])
 xy["ID_Tramo"] = xy.ID_Tramo.astype(str)
 p = p.merge(xy, on=["empresa", "ID_Tramo"], how="left")
