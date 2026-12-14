@@ -54,6 +54,8 @@ MAPA = [
      [A + "teleinspeccion/T_itv_3_auc_condicion.csv", A + "teleinspeccion/T_itv_5_km_inspeccionados.csv"],
      "04_analisis/teleinspeccion/itv.py", "rapido"),
     ("Tabla 7.9", "Cumplimiento de los objetivos", [], "—", "texto"),
+    ("Sección 8.4", "Reposición correctiva cargada a la falla (metros por falla, k y brecha)", [M + "sens_correctiva.csv"],
+     "03_modelo_costos/09_sensibilidades.py", "rapido"),
     ("Tabla 8.1", "Alternativas y extensiones", [], "—", "texto"),
     ("Tabla 8.2", "Lo que no se sabe", [], "—", "texto"),
     # --------------------------------------------------------------------------------------------- anexos

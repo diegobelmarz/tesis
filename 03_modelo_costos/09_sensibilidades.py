@@ -20,10 +20,12 @@ Paso 03.9 — Sensibilidades del resultado económico: qué supuesto mueve la co
 7. Brecha según el horizonte: el horizonte no cambia la estrategia óptima, solo el periodo en que se promedia su
    reposición. Guardo la brecha por empresa y horizonte, y cuánto repone el óptimo en cada periodo con el k de la
    grilla más cercano al de equilibrio, para explicar por qué la brecha no varía en forma monótona con el horizonte.
+8. Reposición correctiva cargada a la falla (cota): si toda la reposición actual se decidiera después de una rotura,
+   cada falla de agua potable llevaría km repuestos/fallas metros de tubo nuevo y k subiría en esa cantidad.
 
 Uso:     python 03_modelo_costos/09_sensibilidades.py      (~2 minutos)
 Salidas: resultados/modelo/sens_equilibrio_rho_tasa.csv, sens_valor_residual.csv, sens_compensacion.csv,
-         sens_tornado.csv, sens_combinado.csv, sens_horizonte.csv y resultados/analisis/fase7/F7_4_tornado.png
+         sens_tornado.csv, sens_combinado.csv, sens_horizonte.csv, sens_correctiva.csv y resultados/analisis/fase7/F7_4_tornado.png
 """
 # %%
 import time
@@ -180,6 +182,26 @@ if __name__ == "__main__":
         filas_h.append(fila)
     pd.DataFrame(filas_h).to_csv(C.RES_MODELO / "sens_horizonte.csv", index=False)
 
+    # ---------------- 8: reposición correctiva cargada a la falla ----------------
+    # Cota: toda la reposición actual (tasa observada) se decide después de una rotura y su costo se suma al de las
+    # fallas de agua potable. Metros por falla = km repuestos al año / fallas al año; k sube a k + metros por falla.
+    # Es pesimista para la conclusión: el PR032 registra obras de los Planes de Desarrollo, planificadas, y el tramo
+    # repuesto deja de fallar, beneficio que aquí no se le reconoce.
+    tasa_obs = leer_bd("tasa_reposicion_promedio").set_index(["empresa", "red"]).pct
+    redAP = Red("AP", "base")
+    ob = pd.read_parquet(C.RES_MODELO / "observado.parquet")
+    fallas_anio = ob[ob.red == "AP"].groupby(["empresa", "anio"]).fallas.sum().groupby("empresa").mean()
+    filas_c = []
+    for e in C.EMPRESAS:
+        km_rep = redAP.L_emp[e] / 1000 * float(tasa_obs[(e, "AP")]) / 100
+        m_falla = 1000 * km_rep / float(fallas_anio[e])
+        k0 = cF0 / float(cr[(e, "AP")])
+        filas_c.append({"empresa": e, "km_repuestos_anio": km_rep, "fallas_anio": float(fallas_anio[e]),
+                        "m_tubo_por_falla": m_falla, "k_actual": k0, "k_con_correctiva": k0 + m_falla,
+                        "k_equilibrio": float(keqH[H][e]), "brecha_actual": float(keqH[H][e]) / k0,
+                        "brecha_con_correctiva": float(keqH[H][e]) / (k0 + m_falla)})
+    pd.DataFrame(filas_c).to_csv(C.RES_MODELO / "sens_correctiva.csv", index=False)
+
     tor = pd.DataFrame(filas, columns=["parametro", "brecha_baja", "brecha_alta"])
     tor["base"] = brecha()
     tor.to_csv(C.RES_MODELO / "sens_tornado.csv", index=False)
@@ -223,4 +245,5 @@ if __name__ == "__main__":
     print(tor.round(2).to_string(index=False))
     print(sc.round(2).to_string())
     print(pd.read_csv(C.RES_MODELO / "sens_horizonte.csv").round(2).to_string(index=False))
+    print(pd.read_csv(C.RES_MODELO / "sens_correctiva.csv").round(1).to_string(index=False))
     print(f"listo en {time.time() - t0:.0f} s")

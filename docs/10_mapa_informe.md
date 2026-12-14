@@ -18,6 +18,7 @@ Generado con `python 04_analisis/armar_informe.py --doc`. Para regenerar todo y 
 | Tabla 7.8 | Rentabilidad y criterios de colapso | `03_modelo_costos/05_colapso.py y 04_analisis/fase7_costos/fase7.py` | `resultados/analisis/fase7/T7_4_colapso_resumen.csv`<br>`resultados/modelo/colapso_C_red_sobre_vida_util.csv` | rapido |
 | Sección 7.11 | Cifras del contraste con la teleinspección (AUC y km inspeccionados) | `04_analisis/teleinspeccion/itv.py` | `resultados/analisis/teleinspeccion/T_itv_3_auc_condicion.csv`<br>`resultados/analisis/teleinspeccion/T_itv_5_km_inspeccionados.csv` | rapido |
 | Tabla 7.9 | Cumplimiento de los objetivos | `—` | — | texto |
+| Sección 8.4 | Reposición correctiva cargada a la falla (metros por falla, k y brecha) | `03_modelo_costos/09_sensibilidades.py` | `resultados/modelo/sens_correctiva.csv` | rapido |
 | Tabla 8.1 | Alternativas y extensiones | `—` | — | texto |
 | Tabla 8.2 | Lo que no se sabe | `—` | — | texto |
 | Tabla B.1 | Tramos del catastro por empresa y capa | `—` | — | externo: catastro PR012 completo (el repositorio trae solo la capa de redes) |

@@ -171,5 +171,9 @@ Revisión de diciembre de 2026 (detalle en `docs/09_limitaciones_y_hoja_de_ruta.
 - **Horizonte (`sens_horizonte.csv`):** el horizonte no cambia el óptimo, solo el periodo en que se promedia su
   reposición. Como el óptimo repone a saltos y en años distintos según la empresa, la brecha no es monótona con el
   horizonte (mediana 23,5 / 25,7 / 23,2 a 35 / 50 / 75 años).
+- **Reposición correctiva (`sens_correctiva.csv`):** cota en que toda la reposición actual se decide después de una
+  rotura y se carga a las fallas de agua potable: 12 a 35 m de tubo por falla, k de ~7 a 19-42 m y brecha de 5,8 a
+  11,2 (50 años). Es pesimista para la conclusión: el PR032 registra obras planificadas y no se reconoce que el tramo
+  repuesto deja de fallar.
 - **Criterio C** se presenta en el informe como "envejecimiento de la red": mide edad, no condición, y su costo no se
   valoriza.
