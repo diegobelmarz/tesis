@@ -155,7 +155,7 @@ def simular(red, esc, T, D=None):
     return o
 
 
-def costo_minimo(red, cF, cR, H=C.H_DP, r=C.R_DESCUENTO):
+def costo_minimo(red, cF, cR, H=C.H_DP, r=C.R_DESCUENTO, penalidad=True):
     """Política de costo mínimo por programación dinámica, cohorte por cohorte.
 
     Es la misma formulación de Jara (2025) —minimizar el valor presente de reparar fallas + reponer + penalidad por
@@ -169,9 +169,13 @@ def costo_minimo(red, cF, cR, H=C.H_DP, r=C.R_DESCUENTO):
     Detalle clave: la decisión solo depende de k = cF / cR (dividir todo por cR no la cambia). Por eso el modelo se
     puede evaluar con valores de referencia de k sin depender de los costos de cada empresa (observación del profesor).
     H = 150 años de horizonte interno para que no aparezca el "no reponer al final" que da un horizonte corto.
+
+    penalidad=False quita ρ. En rigor la vida remanente que se bota es un costo hundido: el adelanto de la próxima
+    reposición ya está en V_destino(0). La mantengo por defecto porque es la regla de Jara, y el paso 03.9 muestra el
+    costo de equilibrio sin ella.
     """
     n, A = red.L.shape
-    rho = np.maximum(0, (C.VIDA_UTIL - np.arange(A)) / C.VIDA_UTIL)
+    rho = np.maximum(0, (C.VIDA_UTIL - np.arange(A)) / C.VIDA_UTIL) if penalidad else np.zeros(A)
     d = 1 / (1 + r)
     V = np.zeros((n, A))
     Dec = np.zeros((H, n, A), dtype=bool)

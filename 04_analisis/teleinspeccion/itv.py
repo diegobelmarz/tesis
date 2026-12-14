@@ -140,3 +140,17 @@ ax.legend(frameon=False, fontsize=7.5, loc="upper left")
 fig.savefig(OUT / "F_itv_1_nota_por_edad.png")
 f.round(3).to_csv(OUT / "T_itv_4_nota_por_edad_material.csv", index=False, encoding="utf-8-sig")
 print(f.round(3).to_string(index=False))
+
+# %% 5. Longitud inspeccionada frente a la red de cada empresa
+# La muestra no es al azar: el compilado informa "Obstrucciones al año" de cada tramo (todos con al menos una; Aguas
+# Andinas la informa como categoría "Alta"). Por eso el contraste del punto 3 mide el orden DENTRO de tramos ya
+# obstruidos, y no permite concluir nada sobre la relación entre obstrucciones y estado estructural en toda la red.
+red_km = base.groupby("emp").longitud_m.sum() / 1000
+insp = m[m.ejecutada & m.calza].groupby("empresa").agg(tramos=("ID_Tramo", "size"), km_inspeccionados=("longitud_m", lambda x: x.sum() / 1000))
+insp["km_red_AS"] = red_km.reindex(insp.index)
+insp["pct_red_inspeccionada"] = 100 * insp.km_inspeccionados / insp.km_red_AS
+insp["periodo_informado"] = d.groupby("empresa")["Periodo informado"].agg(lambda x: ", ".join(sorted(set(map(str, x)))))
+obs = d.groupby("empresa")["Obstrucciones al año"].agg(lambda x: ", ".join(sorted(set(map(str, x)))[:6]))
+insp["obstrucciones_informadas"] = obs.reindex(insp.index)
+insp.reindex(C.EMPRESAS).round(2).to_csv(OUT / "T_itv_5_km_inspeccionados.csv", encoding="utf-8-sig")
+print(insp.reindex(C.EMPRESAS).round(2).to_string())

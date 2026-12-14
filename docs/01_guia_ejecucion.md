@@ -76,6 +76,8 @@ python 03_modelo_costos/04_rentabilidad.py
 python 03_modelo_costos/05_colapso.py
 python 03_modelo_costos/06_proyeccion_externa.py
 python 03_modelo_costos/07_exportar_dashboards.py
+python 03_modelo_costos/08_costos_evitados.py
+python 03_modelo_costos/09_sensibilidades.py
 ```
 
 ### Paso 04 — Tablas y figuras del informe

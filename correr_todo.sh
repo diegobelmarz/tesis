@@ -28,7 +28,7 @@ paso 02_base_costos/04_construir_bd.py
 echo "== 03 Modelo de costos"
 paso 03_modelo_costos/00_observado.py
 paso 02_base_costos/05_bbdd_completa.py     # la base completa incluye insumos de 03.0 (largo de tramos y θ)
-for s in 01_escenarios 02_costos 03_equilibrio 04_rentabilidad 05_colapso 06_proyeccion_externa 07_exportar_dashboards; do
+for s in 01_escenarios 02_costos 03_equilibrio 04_rentabilidad 05_colapso 06_proyeccion_externa 07_exportar_dashboards 08_costos_evitados 09_sensibilidades; do
   paso 03_modelo_costos/$s.py
 done
 echo "== 04 Análisis de costos y teleinspección"

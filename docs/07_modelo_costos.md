@@ -103,8 +103,11 @@ el 04-12-2026):
     umbral nadie compraría la empresa a su valor libro. La rentabilidad negativa es el caso obvio; este umbral recoge
     que en la práctica el límite está antes, en un valor positivo cercano al costo de capital internacional.
   - B3: ROA < 0 o tres años seguidos de margen de caja negativo (insolvencia operacional).
-- **C. Sostenibilidad del activo**: reposición anual < 90 % de la que exige la vida útil (red / 75). Es el Asset
-  Sustainability Ratio de los gobiernos locales de Australia.
+- **C. Estado de la red** (revisado el 13-12-2026): indicador principal = % de la red que supera la vida útil de 75 años,
+  por escenario y año (`colapso_C_red_sobre_vida_util.csv`), comparado con el que deja la propia regla tarifaria. La
+  razón reposición / (red / 75) (Asset Sustainability Ratio de Australia Occidental, umbral 90 %) queda como
+  complemento: su denominador supone que la red se renueva desde el primer año, así que marca igual a una red joven
+  que a una vieja (contradice la sección 1.4 del informe si se usa como criterio principal).
 
 Contexto: el ROA de 2025 va de 3,2 % (Aguas del Valle) a 7,3 % (Aguas Andinas), con 6,0 % de promedio del sector
 (serie 0312); la tasa de costo de capital calculada en los estudios tarifarios promedió 5,4 % entre 2006 y 2019, bajo el
@@ -112,13 +115,20 @@ piso legal de 7 %.
 
 ### Resultado con la reposición actual (escenario inercial)
 
-| Empresa | A: vs tarifario | B1 (< 7 %) | B2 (< 4,2 % d. imp.) | B3 | C: AP | C: AS |
+| Empresa | A: vs tarifario | B1 (< 7 %) | B2 (< 4,2 % d. imp.) | B3 | C: AP (razón) | C: AS (razón) |
 |---|---|---|---|---|---|---|
 | Aguas Andinas | no ocurre | no ocurre | no ocurre | no ocurre | 0,34 | 0,43 |
 | Essbio | no ocurre | desde 2026 | no ocurre | no ocurre | 0,43 | 0,35 |
 | Esval | no ocurre | desde 2026 | no ocurre | no ocurre | 0,24 | 0,43 |
 | Suralis | no ocurre | 2038 | no ocurre | no ocurre | 0,39 | 0,20 |
 | Aguas del Valle | no ocurre | desde 2026 | desde 2026 | no ocurre | 0,14 | 0,21 |
+
+% de la red sobre 75 años con el inercial (curva base), contra el tarifario:
+
+| | AP 2050 | AP 2075 | AS 2050 | AS 2075 |
+|---|---|---|---|---|
+| Inercial (cinco empresas) | 8,9 | 40,9 | 12,1 | 36,1 |
+| Tarifario 1,33 % | 4,7 | 10,3 | 7,5 | 12,5 |
 
 Lectura: con los costos directos de las fallas, seguir como hoy no lleva a ninguna empresa al colapso financiero antes
 de 2100 (A y B3 no ocurren). Lo que sí ocurre es que todas reponen entre 14 % y 43 % de lo que exige la vida útil
@@ -138,3 +148,20 @@ Aguas Andinas y el 26 % de los de Essbio tienen nota de condición 4 o 5. Dentro
 tasa que predice el modelo ordena la condición estructural (AUC 0,69 en Aguas Andinas, 0,62 en Essbio, 0,65 en Esval),
 y el historial de obstrucciones no la ordena (AUC 0,48-0,59). Es evidencia de que las obstrucciones recurrentes en
 colectores viejos tienen un componente estructural, que el modelo por edad y material captura.
+
+
+## 7. Costos que no paga la empresa y sensibilidades (`08_costos_evitados.py`, `09_sensibilidades.py`)
+
+Revisión de diciembre de 2026 (detalle en `docs/09_limitaciones_y_hoja_de_ruta.md`):
+
+- **Agua perdida y cortes:** no se les asigna un valor supuesto. Se calcula el valor de equilibrio: cuánto tendría que
+  valer el m³ perdido (según la fracción f de la fuga que elimina la reposición) o una hora de corte por cliente para
+  que reponer al ritmo actual conviniera. AP, 50 años: con f = 0,1 el m³ tendría que valer 3 a 7 veces la tarifa media;
+  con f = 1, menos que la tarifa. Supuesto: la fuga de un metro es proporcional a su tasa de fallas (no verificable sin
+  ANF por sector).
+- **Compensación Ley 19.496, art. 25 A:** 9 a 23 UF por corte si se paga proporcional a las horas; 59 a 133 UF si se
+  paga el día completo.
+- **Sin ρ:** el equilibrio para la tasa observada cambia poco (mediana AP 25,7 → 25,1 veces); para el 1,33 % baja 6–24 %.
+- **Valor residual:** baja el VP del tarifario 17 % (35 años), 7 % (50) y 1,5 % (75); no cambia el orden.
+- **Tornado (F7_4):** los supuestos del modelo dejan la brecha mediana AP entre 11 y 47 veces; solo el agua perdida
+  valorada a la tarifa puede llevarla bajo 1.

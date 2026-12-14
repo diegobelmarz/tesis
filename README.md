@@ -67,9 +67,11 @@ Cada script de Python también se puede correr solo (botón ▷ de VS Code) o po
 | 03.2 | `03_modelo_costos/02_costos.py` | OPEX, CAPEX y valor presente (35, 50 y 75 años; con y sin multas) | `costos_anuales`, `vp_escenarios` |
 | 03.3 | `03_modelo_costos/03_equilibrio.py` | Costo por falla que haría óptimo reponer como hoy; reposición óptima según k | `equilibrio`, `reposicion_optima_vs_k` |
 | 03.4 | `03_modelo_costos/04_rentabilidad.py` | ROA y márgenes proyectados, tendencia + delta | `rentabilidad.parquet` |
-| 03.5 | `03_modelo_costos/05_colapso.py` | Criterios de colapso A (valor presente), B (rentabilidad) y C (sostenibilidad) | `colapso_*.csv` |
+| 03.5 | `03_modelo_costos/05_colapso.py` | Criterios de colapso A (valor presente), B (rentabilidad) y C (% de la red sobre la vida útil; razón de reposición como complemento) | `colapso_*.csv` |
 | 03.6 | `03_modelo_costos/06_proyeccion_externa.py` | Formato estándar de proyección; valoriza proyecciones de otros modelos | `proyeccion_estandar.csv` |
 | 03.7 | `03_modelo_costos/07_exportar_dashboards.py` | Datos de los dashboards | `05_dashboards/datos/` |
+| 03.8 | `03_modelo_costos/08_costos_evitados.py` | Agua perdida y cortes: valores de equilibrio (m³ y cliente-hora) | `costos_evitados_*.csv` |
+| 03.9 | `03_modelo_costos/09_sensibilidades.py` | Equilibrio sin ρ y con 4,2 %, valor residual, compensación Ley 19.496 y tornado | `sens_*.csv`, `F7_4_tornado.png` |
 | 04 | `04_analisis/fase0` … `fase7_costos`, `teleinspeccion` | Tablas y figuras de cada capítulo del informe (`04_analisis/README.md`) | `resultados/analisis/` |
 
 ## Dashboards
@@ -91,6 +93,7 @@ streamlit run 05_dashboards/local/app_costos.py      # permite editar los costos
 | `docs/06_registro_decisiones.md` | Cada decisión de modelación de la predicción, con la alternativa descartada y su respaldo |
 | `docs/07_modelo_costos.md` | Ecuaciones del modelo de costos, criterios de colapso y resultados |
 | `docs/08_revision_literatura.md` | Revisión de literatura: qué respalda cada criterio, valores de referencia y trabajo futuro |
+| `docs/09_limitaciones_y_hoja_de_ruta.md` | Qué se corrigió, qué se declara como limitación y hoja de ruta para retomar el trabajo |
 | `docs/series_siss.md` | Formato de las series SISS y el error encontrado en la serie de sanciones |
 | `docs/formulacion_lcc_jara.md` | La formulación de costos de ciclo de vida de Jara (2025) en la que se basa el modelo de costos |
 | `docs/inventario_codigo.md` | Qué hace cada archivo y su origen |

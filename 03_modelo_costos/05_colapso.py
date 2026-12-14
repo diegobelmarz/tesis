@@ -14,8 +14,12 @@ B. Financiero (práctica regulatoria), sobre el ROA proyectado año a año (paso
        3,97 % Ofwat y 4,93 % EE.UU.). Es la idea del supervisor: la alternativa de un inversionista es invertir en agua en
        otro país; si aquí rinde menos, nadie compraría la empresa a su valor libro. Es el "colapso" en sentido económico.
    B3  ROA < 0 o tres años seguidos de margen de caja negativo: insolvencia operacional.
-C. Sostenibilidad del activo (estándar de gestión de activos): reposición anual bajo 90 % de lo que exige la vida útil
-   (red / 75). Es el Asset Sustainability Ratio que se exige a los gobiernos locales de Australia.
+C. Estado de la red. Indicador principal: porcentaje de la red que supera la vida útil de 75 años, año a año y por
+   escenario. No hay un umbral normativo, así que lo comparo con la trayectoria que deja la propia regla tarifaria
+   (1,33 %): si la estrategia actual deja mucha más red sobre la vida útil que la que supone la tarifa, la diferencia
+   es deterioro que el servicio hereda. Indicador complementario: reposición anual / (red / 75) (Asset Sustainability
+   Ratio de los gobiernos locales de Australia, umbral 90 %). Lo dejé como secundario porque su denominador supone que
+   la red se renueva desde el primer año de vida: marca igual a una red joven que a una vieja.
 
 El criterio legal (caducidad de la concesión, DFL 382 art. 26) lo dejo como contexto en la discusión: depende de la
 calidad de servicio y de juicio de la autoridad, no de un umbral que se pueda proyectar.
@@ -88,6 +92,17 @@ if __name__ == "__main__":
     Cobs = obs.reset_index().rename(columns={"pct": "tasa_observada_pct"})
     Cobs["razon_sostenibilidad_observada"] = Cobs.tasa_observada_pct / (100 / C.VIDA_UTIL)
 
+    # ---------------- C principal: % de la red sobre la vida útil, por escenario y año ----------------
+    fis = pd.read_parquet(C.RES_MODELO / "fisico_escenarios.parquet")
+    fis = fis[fis.curva == "base"]
+    v = fis.groupby(["red", "escenario", "empresa", "anio"], as_index=False)[["km", "km_mayor75"]].sum()
+    tot = fis.groupby(["red", "escenario", "anio"], as_index=False)[["km", "km_mayor75"]].sum().assign(empresa="Cinco empresas")
+    v = pd.concat([v, tot], ignore_index=True)
+    v["pct_red_sobre_vida_util"] = 100 * v.km_mayor75 / v.km
+    v.to_csv(C.RES_MODELO / "colapso_C_red_sobre_vida_util.csv", index=False)
+    cortes = v[v.anio.isin([2050, 2075, 2100]) & v.escenario.isin(["promedio_riesgo", "tarifario", "sin_reposicion"])]
+    print(cortes.pivot_table(index=["red", "empresa"], columns=["escenario", "anio"], values="pct_red_sobre_vida_util").round(1).to_string())
+
     # ---------------- Resumen por empresa para el informe (inercial por riesgo, sin multas) ----------------
     res = []
     for e in C.EMPRESAS:
@@ -97,7 +112,9 @@ if __name__ == "__main__":
         res.append({"empresa": e, "A_vs_tarifario": aa.loc["tarifario", "A_anio_cruce_vp"], "A_vs_necesidad_75": aa.loc["necesidad_75", "A_anio_cruce_vp"],
                     "A_vs_costo_minimo": aa.loc["costo_minimo", "A_anio_cruce_vp"], "roa_2026": b.roa_inicial, "roa_dt_2026": b.roa_dt_inicial,
                     "B1": b.B1_anio_roa_bajo_7pct, "B2": b.B2_anio_bajo_costo_capital_int, "B3": b.B3_anio_roa_negativo or b.B3_anio_3_anios_caja_negativa,
-                    "C_razon_AP": co.get("AP"), "C_razon_AS": co.get("AS")})
+                    "C_razon_AP": co.get("AP"), "C_razon_AS": co.get("AS"),
+                    **{f"C_pct_sobre75_{rd}_{an}": float(v[(v.red == rd) & (v.escenario == "promedio_riesgo") & (v.empresa == e) & (v.anio == an)].pct_red_sobre_vida_util.iloc[0])
+                       for rd in C.REDES for an in (2050, 2075)}})
     R = pd.DataFrame(res)
 
     A.to_csv(C.RES_MODELO / "colapso_A_costos.csv", index=False)
