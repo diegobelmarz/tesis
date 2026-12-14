@@ -1,18 +1,18 @@
 """Fase 6.5e — ¿Por qué el PVC de agua potable tiene elasticidad al diámetro positiva? Composición y especificaciones alternativas.
 
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 Por memoria, se ajusta una cuasi-Poisson sobre celdas agregadas (empresa-año × edad × diámetro × dudoso): la estimación
 puntual de una Poisson con offset es idéntica con datos agregados o por tramo-año, y la escala de Pearson corrige la
 sobredispersión de los errores. No hay errores robustos por tubo (se pierden al agregar), así que los IC son aproximados.
 Mismo entrenamiento que la binomial negativa final (2017–2024, sin empresa-año excluidos).
 """
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as CFG
 import pathlib
 import numpy as np, pandas as pd, statsmodels.api as sm, statsmodels.formula.api as smf
-OUT = str(C.RES_ANALISIS / "fase6/") + "/"; NB = str(C.RES_PRED / "nb" / "AP") + "/"
+OUT = str(CFG.RES_ANALISIS / "fase6/") + "/"; NB = str(CFG.pred() / "nb" / "AP") + "/"
 pathlib.Path(OUT).mkdir(parents=True, exist_ok=True)
 guardar = lambda df, n: df.to_csv(OUT + n, index=False, encoding="utf-8-sig")
 theta = pd.read_csv(NB + "metricas_ajuste.csv").set_index("modelo").theta["nb"]
-p = pd.read_csv(str(C.PANEL_CSV["AP"]), dtype={"ID_Tramo": str},
+p = pd.read_csv(str(CFG.PANEL_CSV["AP"]), dtype={"ID_Tramo": str},
                 usecols=["empresa", "ID_Tramo", "orden_generacion", "anio", "particion", "n_fallas", "edad", "anio_instalacion",
                          "material_grupo", "diametro_mm", "longitud_m", "anio_instalacion_sospechoso"])
 p = p[(p.material_grupo == "PVC") & p.particion.isin(["entrenamiento", "validacion"])].copy()

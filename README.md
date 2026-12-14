@@ -49,6 +49,18 @@ bash correr_todo.sh --con-prediccion  # además corre la predicción en R desde 
 
 Cada script de Python también se puede correr solo (botón ▷ de VS Code) o por celdas (`# %%`), en el orden de la tabla.
 
+### Tablas y figuras del informe, en orden
+
+```bash
+bash correr_informe.sh               # ~15 min, solo Python: todo el capítulo 7 salvo la Tabla 7.3, y la mayoría de los anexos
+bash correr_informe.sh --completo    # además las corridas largas en R (varias horas, ~6 GB de RAM)
+```
+
+Deja cada tabla y figura en `resultados/informe/` con el número que lleva en el informe (por ejemplo,
+`08_Tabla_7.5__T7_1_vp_escenarios.csv`) y un índice, `resultados/informe/LEEME.md`, que dice de qué script sale cada una
+y si se generó. El mapa completo, con lo que necesita cada una, está en `docs/10_mapa_informe.md`. En Windows, corre los
+`.sh` desde una terminal Git Bash de VS Code.
+
 ## Pasos
 
 | Paso | Script | Qué hace | Salida |

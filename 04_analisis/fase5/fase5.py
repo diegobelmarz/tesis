@@ -3,7 +3,11 @@ import pathlib
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 import pandas as pd, numpy as np, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
-I = str(C.RES_ANALISIS / "fase5/insumos_lcc/") + "/"; OUT = str(C.RES_ANALISIS / "fase5/") + "/"
+# Insumos: los que arma fase5_exportar.R (después de las corridas largas de las fases 2c y 4). Si no están, uso los de la
+# predicción final (resultados/prediccion o su respaldo en datos/respaldo_prediccion), que son la misma curva.
+I = C.RES_ANALISIS / "fase5/insumos_lcc"
+I = str(I if (I / "AP" / "lambda_age.csv").exists() else C.insumos("base")) + "/"
+OUT = str(C.RES_ANALISIS / "fase5/") + "/"
 pathlib.Path(OUT).mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
 ESC = {("base", "imputada"): ("Base: curva acotada, edad imputada", "#1f4e79", "-"),

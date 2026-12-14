@@ -72,6 +72,12 @@ def insumos(curva="base"):
     return p if (p / "AP" / "lambda_age.csv").exists() else RESPALDO / p.name
 
 
+def pred():
+    """Carpeta de la predicción en R (nb/, supervivencia/, insumos_lcc*/). Si la predicción no se ha corrido en este
+    equipo, la copia de respaldo de datos/respaldo_prediccion, que trae los archivos chicos que usan los análisis."""
+    return RES_PRED if (RES_PRED / "nb" / "AP" / "coeficientes_nb.csv").exists() else RESPALDO
+
+
 def metricas_nb(red):
     """metricas_ajuste.csv de la binomial negativa (de ahí sale θ). Misma lógica de respaldo."""
     p = RES_PRED / "nb" / red / "metricas_ajuste.csv"

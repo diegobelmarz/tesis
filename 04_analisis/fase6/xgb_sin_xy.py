@@ -1,6 +1,5 @@
 """Fase 6.2b — XGBoost táctico SIN coordenadas (misma preparación que xgb_benchmark.py).
 
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 XGBoost Poisson con exposición (base_margin = log longitud), dos variantes.
 
 (a) cohortes: edad, material, diámetro, empresa, año (+ marca de año dudoso, la misma información que la binomial negativa)
@@ -10,6 +9,7 @@ Mismo entrenamiento y validación que la binomial negativa (02_binomial_negativa
 particion entrenamiento/validacion, materiales del modelo, AS desde 2021; el táctico desde 2020 (ventana de 3 años completa).
 Uso: python3 xgb_benchmark.py <red> <dir_nb_final> <dir_salida>
 """
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 import sys, time, glob, numpy as np, pandas as pd, xgboost as xgb
 
 red, NB, OUT = sys.argv[1], sys.argv[2], sys.argv[3]

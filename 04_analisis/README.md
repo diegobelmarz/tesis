@@ -4,6 +4,11 @@ Cada fase corresponde a una etapa del trabajo y a una parte del informe. Todas e
 (tablas `T*.csv` y figuras `F*.png`, con el mismo número que llevan en el informe o sus anexos).
 Se corren desde la raíz del repositorio, en este orden, porque cada una usa lo anterior.
 
+Para correrlas todas y juntar las salidas con la numeración del informe: `bash correr_informe.sh` (rápido, solo Python)
+o `bash correr_informe.sh --completo` (con las corridas largas en R). Al final, `armar_informe.py` copia cada tabla y
+figura a `resultados/informe/` y escribe el índice `resultados/informe/LEEME.md`. Sin la predicción en R, las fases 5 y 6
+usan la predicción de respaldo de `datos/respaldo_prediccion/` (función `config.pred()`).
+
 | Fase | Cómo se corre | Qué produce | Informe | Tiempo / requisitos |
 |---|---|---|---|---|
 | 0. Calidad de los datos | `python 04_analisis/fase0/fase0.py` | Embudo de fallas, pérdida no aleatoria (χ²), tasas por km-año, tramos con problemas, años de relleno | Cap. 7.1 y Anexo C | 1 min. T0_6 necesita `datos/prediccion/opcionales/asignacion_AS.parquet` (si no está, se omite) |

@@ -1,6 +1,5 @@
 """Fase 6.6 — Alcantarillado estructural (falla de colector, código 2; opcional cámaras, código 15).
 
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 NO SE PUEDE CORRER CON LOS ARCHIVOS DISPONIBLES: el panel AS trae n_fallas ya agregado (falla OBJETIVO, que incluye
 obstrucciones) y el archivo de asignación espacial (asignacion_AS.parquet) trae id_evento → ID_Tramo pero no el motivo.
 Este script queda listo para cuando llegue el PR013 AS a nivel de evento con su Clasificación Motivo.
@@ -9,11 +8,12 @@ Entrada extra: CSV con columnas id_evento, codigo_motivo (el mismo id_evento de 
 Uso: python3 as_estructural.py <motivos.csv> <dir_salida> [codigos=2]   (p. ej. codigos=2,15)
 Salida: conteo por empresa, material y año con km expuestos; binomial negativa agrupada; λ(edad); validación 2025.
 """
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as CFG
 import sys, glob, numpy as np, pandas as pd, statsmodels.api as sm, statsmodels.formula.api as smf
 mot_path, OUT = sys.argv[1], sys.argv[2]
 COD = [int(c) for c in (sys.argv[3] if len(sys.argv) > 3 else "2").split(",")]
 MAT = ["PVC", "Hormigón Simple", "Cemento Comprimido", "HDPE", "Hormigón Armado"]
-asig = pd.read_parquet(glob.glob(str(C.ASIGNACION["AS"]))[0],
+asig = pd.read_parquet(glob.glob(str(CFG.ASIGNACION["AS"]))[0],
                        columns=["id_evento", "empresa", "anio", "ID_Tramo", "metodo"])
 mot = pd.read_csv(mot_path)
 ev = asig.merge(mot, on="id_evento", how="inner")
@@ -21,7 +21,7 @@ ev = ev[ev.codigo_motivo.isin(COD) & (ev.metodo != "sin_asignar")]
 ev["ID_Tramo"] = ev.ID_Tramo.astype(str)
 n_ev = ev.groupby(["empresa", "ID_Tramo", "anio"]).size().rename("n_estr").reset_index()
 
-p = pd.read_csv(str(C.PANEL_CSV["AS"]), dtype={"ID_Tramo": str},
+p = pd.read_csv(str(CFG.PANEL_CSV["AS"]), dtype={"ID_Tramo": str},
                 usecols=["empresa", "ID_Tramo", "orden_generacion", "anio", "particion", "edad", "material_grupo", "diametro_mm", "longitud_m"])
 p = p[(p.orden_generacion == 0) & p.particion.isin(["entrenamiento", "validacion"]) & p.material_grupo.isin(MAT)]
 p = p.merge(n_ev, on=["empresa", "ID_Tramo", "anio"], how="left").fillna({"n_estr": 0})

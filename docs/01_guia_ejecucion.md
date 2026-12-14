@@ -29,6 +29,22 @@ bash correr_todo.sh --con-prediccion   # además la predicción en R desde el pa
 Sin `--con-prediccion`, el modelo de costos usa los insumos de la última corrida de la predicción, guardados en
 `datos/respaldo_prediccion/`. Son idénticos a los que produce la cadena en R (se verificó archivo por archivo).
 
+Para regenerar **todas las tablas y figuras del informe** y dejarlas ordenadas con su número:
+
+```bash
+bash correr_informe.sh                 # ~15 min, solo Python
+bash correr_informe.sh --completo      # además las corridas largas en R (varias horas, ~6 GB de RAM)
+```
+
+Corre las fases en el orden del capítulo 7 (calidad de los datos, diagnóstico de la red, binomial negativa, comparación
+de modelos, proyección sin reposición, modelo de costos) y al final copia cada tabla y figura a `resultados/informe/`
+con el número que lleva en el informe, por ejemplo `11_Figura_7.2__F7_4_tornado.png`. El índice
+`resultados/informe/LEEME.md` dice de qué script sale cada una y si se generó; `docs/10_mapa_informe.md` es el mismo mapa
+con lo que necesita cada una. Las tablas que son texto (1.1, 5.1, 7.9, 8.1, 8.2, B.1, I.1 y J.1) no salen de código.
+
+En Windows, los `.sh` se corren desde una terminal **Git Bash** de VS Code (flecha junto al `+` de la terminal >
+Git Bash). Si `python3` no existe, `PYTHON=python bash correr_informe.sh`.
+
 ## 3. Correr paso a paso (recomendado para revisar)
 
 Cada script de Python está dividido en celdas `# %%`: con el archivo abierto, *Run Cell* (o `Shift + Enter`) corre una
@@ -82,7 +98,9 @@ python 03_modelo_costos/09_sensibilidades.py
 
 ### Paso 04 — Tablas y figuras del informe
 
-`04_analisis/README.md` dice qué script produce cada tabla y figura, en qué capítulo va y qué necesita.
+`bash correr_informe.sh` corre todo este paso en orden (sección 2). Para correr una fase sola, `04_analisis/README.md`
+dice qué script produce cada tabla y figura, en qué capítulo va y qué necesita; `docs/10_mapa_informe.md` lo ordena por
+número del informe.
 
 ### Paso 05 — Dashboards
 
@@ -97,3 +115,5 @@ streamlit run 05_dashboards/local/app_costos.py
 - `Falta datos/prediccion/panel_...`: el panel no está o la ventana de `config.py` no calza con el nombre del archivo.
 - El Rmd se cae por memoria en AP: cerrar otros programas; necesita ~6 GB libres.
 - Cada paso de `correr_todo.sh` deja su log en `resultados/logs/`.
+- Cada paso de `correr_informe.sh` deja su log en `resultados/informe_logs/`; si uno falla, los demás siguen y al final
+  se listan los que fallaron.

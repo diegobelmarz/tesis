@@ -2,7 +2,7 @@
 import pathlib
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 import numpy as np, pandas as pd
-F = str(C.RES_ANALISIS) + "/"; R = str(C.RES_PRED) + "/"; OUT = F + "fase6/"
+F = str(C.RES_ANALISIS) + "/"; R = str(C.pred()) + "/"; OUT = F + "fase6/"
 pathlib.Path(OUT).mkdir(parents=True, exist_ok=True)
 V = "final (Fase 6, resultados/prediccion)"
 c = []

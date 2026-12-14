@@ -102,29 +102,35 @@ for r, p in P.items():
 guardar(pd.DataFrame(t5d).round(3), "T6_17_deteccion_renovacion_panel.csv")
 
 # ---------------------------------------------------------------- 6.7 Asignación espacial de las fallas a tramos
-t7 = []
-for r in ["AP", "AS"]:
-    a = pd.read_parquet(SJ + f"asignacion_{r}.parquet", columns=["empresa", "anio", "metodo", "distancia_m"])
-    cat = np.select([a.metodo == "codigo", (a.metodo == "cercania") & (a.distancia_m <= 5), a.metodo == "cercania",
-                     (a.metodo == "sin_asignar") & (a.distancia_m > 20) & (a.distancia_m <= 30)],
-                    ["Código de tramo", "Cercanía ≤ 5 m", "Cercanía 5–20 m", "Sin tramo, 20–30 m"], "Sin tramo, > 30 m o sin capa")
-    g = pd.crosstab(a.empresa, cat); g["total"] = g.sum(axis=1)
-    tot = g.sum().to_frame("TOTAL").T; g = pd.concat([g, tot])
-    pct = g.drop(columns="total").div(g.total, axis=0).mul(100).add_prefix("pct_ ")
-    t7.append(pd.concat([g, pct], axis=1).reset_index(names="empresa").assign(red=r))
-t7 = pd.concat(t7); guardar(t7.round(2), "T6_18_asignacion_espacial_por_metodo.csv")
-ORD = ["Código de tramo", "Cercanía ≤ 5 m", "Cercanía 5–20 m", "Sin tramo, 20–30 m", "Sin tramo, > 30 m o sin capa"]
-COLS = ["#1f4e79", "#548235", "#a9d18e", "#f4b183", "#c00000"]
-for r, fid in [("AP", "F6_10"), ("AS", "F6_11")]:
-    s = t7[(t7.red == r)].set_index("empresa")
-    fig, ax = plt.subplots(figsize=(6.4, 3.2)); left = np.zeros(len(s))
-    etq = [NOMBRE.get(e, "Total") for e in s.index]
-    for c, col in zip(ORD, COLS):
-        v = s.get("pct_ " + c, pd.Series(0, index=s.index)).fillna(0).values
-        ax.barh(etq, v, left=left, color=col, label=c); left += v
-    ax.invert_yaxis(); ax.set_xlabel("% de los eventos de falla"); ax.set_xlim(0, 100)
-    ax.legend(frameon=False, fontsize=7, ncol=3, loc="upper center", bbox_to_anchor=(0.45, -0.2))
-    fig.tight_layout(); fig.savefig(OUT + f"{fid}_asignacion_espacial_{r}.png", dpi=220, bbox_inches="tight"); plt.close(fig)
+# Necesita el cruce falla-tramo con su método (datos/prediccion/opcionales/asignacion_{AP,AS}.parquet), que no está en el
+# repositorio. Si falta, se omiten T6_18 y las Figuras C.1 y C.2 del informe, y el resto de la fase sigue igual.
+if all(pathlib.Path(SJ + f"asignacion_{r}.parquet").exists() for r in ["AP", "AS"]):
+    t7 = []
+    for r in ["AP", "AS"]:
+        a = pd.read_parquet(SJ + f"asignacion_{r}.parquet", columns=["empresa", "anio", "metodo", "distancia_m"])
+        cat = np.select([a.metodo == "codigo", (a.metodo == "cercania") & (a.distancia_m <= 5), a.metodo == "cercania",
+                         (a.metodo == "sin_asignar") & (a.distancia_m > 20) & (a.distancia_m <= 30)],
+                        ["Código de tramo", "Cercanía ≤ 5 m", "Cercanía 5–20 m", "Sin tramo, 20–30 m"], "Sin tramo, > 30 m o sin capa")
+        g = pd.crosstab(a.empresa, cat); g["total"] = g.sum(axis=1)
+        tot = g.sum().to_frame("TOTAL").T; g = pd.concat([g, tot])
+        pct = g.drop(columns="total").div(g.total, axis=0).mul(100).add_prefix("pct_ ")
+        t7.append(pd.concat([g, pct], axis=1).reset_index(names="empresa").assign(red=r))
+    t7 = pd.concat(t7); guardar(t7.round(2), "T6_18_asignacion_espacial_por_metodo.csv")
+    ORD = ["Código de tramo", "Cercanía ≤ 5 m", "Cercanía 5–20 m", "Sin tramo, 20–30 m", "Sin tramo, > 30 m o sin capa"]
+    COLS = ["#1f4e79", "#548235", "#a9d18e", "#f4b183", "#c00000"]
+    for r, fid in [("AP", "F6_10"), ("AS", "F6_11")]:
+        s = t7[(t7.red == r)].set_index("empresa")
+        fig, ax = plt.subplots(figsize=(6.4, 3.2)); left = np.zeros(len(s))
+        etq = [NOMBRE.get(e, "Total") for e in s.index]
+        for c, col in zip(ORD, COLS):
+            v = s.get("pct_ " + c, pd.Series(0, index=s.index)).fillna(0).values
+            ax.barh(etq, v, left=left, color=col, label=c); left += v
+        ax.invert_yaxis(); ax.set_xlabel("% de los eventos de falla"); ax.set_xlim(0, 100)
+        ax.legend(frameon=False, fontsize=7, ncol=3, loc="upper center", bbox_to_anchor=(0.45, -0.2))
+        fig.tight_layout(); fig.savefig(OUT + f"{fid}_asignacion_espacial_{r}.png", dpi=220, bbox_inches="tight"); plt.close(fig)
+else:
+    print("Aviso: sin datos/prediccion/opcionales/asignacion_*.parquet; se omiten T6_18, F6_10 y F6_11.")
+    t7 = pd.DataFrame()
 
 pd.set_option("display.width", 250); pd.set_option("display.max_columns", 30)
 for t in [t5a, t5c, pd.DataFrame(t5d), t16[t16.empresa.isin(["AGUAS ANDINAS", "TOTAL"])], t7]: print(t.round(2).to_string(), "\n")

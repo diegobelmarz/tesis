@@ -3,7 +3,7 @@ import pathlib
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 import numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
-R = str(C.RES_PRED) + "/"; OUT = str(C.RES_ANALISIS / "fase6/") + "/"
+R = str(C.pred()) + "/"; OUT = str(C.RES_ANALISIS / "fase6/") + "/"
 pathlib.Path(OUT).mkdir(parents=True, exist_ok=True)
 PISOS = {0.5: "insumos_lcc_piso0.5", 0.87: "insumos_lcc", 1.4: "insumos_lcc_piso1.4"}
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})

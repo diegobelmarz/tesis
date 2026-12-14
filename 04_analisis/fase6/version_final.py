@@ -3,7 +3,7 @@ import pathlib
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2])); import config as C
 import numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
-R = str(C.RES_PRED) + "/"; OUT = str(C.RES_ANALISIS / "fase6/") + "/"
+R = str(C.pred()) + "/"; OUT = str(C.RES_ANALISIS / "fase6/") + "/"
 pathlib.Path(OUT).mkdir(parents=True, exist_ok=True)
 MAT = {"AP": ["Asbesto Cemento", "PVC", "HDPE", "Fierro Fundido"],
        "AS": ["PVC", "Hormigón Simple", "Cemento Comprimido", "HDPE", "Hormigón Armado"]}
