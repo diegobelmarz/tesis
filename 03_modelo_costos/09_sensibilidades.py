@@ -14,10 +14,16 @@ Paso 03.9 — Sensibilidades del resultado económico: qué supuesto mueve la co
    No se sabe qué parte de los cortes por roturas se considera injustificada; por eso va como sensibilidad.
 5. Gráfico de tornado: brecha = k de equilibrio / k efectivo (cuántas veces tendría que subir el costo por falla para
    que el óptimo repusiera lo que hoy reponen las empresas), mediana de las cinco empresas, agua potable, 50 años.
+6. Escenario combinado: todos los supuestos a la vez en su valor más favorable a reponer (rotura de 75 UF, multa
+   media, compensación de día completo, reponer 30 % más barato, curva alta, r = 4,2 % y sin ρ), con y sin agua perdida.
+   El tornado mueve un supuesto a la vez; este escenario responde qué pasa si todos se equivocan en la misma dirección.
+7. Brecha según el horizonte: el horizonte no cambia la estrategia óptima, solo el periodo en que se promedia su
+   reposición. Guardo la brecha por empresa y horizonte, y cuánto repone el óptimo en cada periodo con el k de la
+   grilla más cercano al de equilibrio, para explicar por qué la brecha no varía en forma monótona con el horizonte.
 
 Uso:     python 03_modelo_costos/09_sensibilidades.py      (~2 minutos)
 Salidas: resultados/modelo/sens_equilibrio_rho_tasa.csv, sens_valor_residual.csv, sens_compensacion.csv,
-         sens_tornado.csv y resultados/analisis/fase7/F7_4_tornado.png
+         sens_tornado.csv, sens_combinado.csv, sens_horizonte.csv y resultados/analisis/fase7/F7_4_tornado.png
 """
 # %%
 import time
@@ -43,11 +49,11 @@ def k_equilibrio(tasas_k, meta):
     return float(np.exp(np.log(ks[i - 1]) + (meta - y[i - 1]) / (y[i] - y[i - 1]) * (np.log(ks[i]) - np.log(ks[i - 1]))))
 
 
-def equilibrio_variante(**kw):
+def equilibrio_variante(curva="base", redes=None, **kw):
     filas = []
     obs = leer_bd("tasa_reposicion_promedio").set_index(["empresa", "red"]).pct
-    for red_n in C.REDES:
-        red = Red(red_n, "base")
+    for red_n in (redes or C.REDES):
+        red = Red(red_n, curva)
         km0 = {e: red.L_emp[e] / 1000 for e in C.EMPRESAS}
         tasas = {e: {} for e in C.EMPRESAS}
         for k in K_GRID:
@@ -146,6 +152,34 @@ if __name__ == "__main__":
         ("Sin penalidad ρ", brecha(keq_e=e_ap.k_eq_sin_rho), brecha()),
         ("Tasa de descuento 4,2%", brecha(keq_e=e_ap.k_eq_r042), brecha()),
     ]
+    # ---------------- 6: escenario combinado (todos los supuestos a la vez) ----------------
+    comb = equilibrio_variante(curva="alto", redes=["AP"], r=C.COSTO_CAPITAL_INTERNACIONAL, penalidad=False)
+    keq_comb = comb[comb.meta == "tasa_observada"].set_index("empresa").k_equilibrio_m.reindex(C.EMPRESAS)
+    cF_comb = 75.0 + m_ap + comp.uf_superior.reindex(C.EMPRESAS)
+    cr_ap = cr.xs("AP", level="red").reindex(C.EMPRESAS)
+    sc = pd.DataFrame({"k_eq": keq_comb, "costo_falla_uf": cF_comb, "k_efectivo": cF_comb / (cr_ap * 0.7)})
+    sc["brecha_sin_agua"] = sc.k_eq / sc.k_efectivo
+    for f in (0.1, 0.3):
+        sc[f"brecha_agua_f{f}"] = sc.k_eq / ((cF_comb + agua(f).reindex(C.EMPRESAS)) / (cr_ap * 0.7))
+    sc.to_csv(C.RES_MODELO / "sens_combinado.csv")
+    filas.append(("Todos los supuestos a la vez (sin agua)", float(sc.brecha_sin_agua.median()), brecha()))
+
+    # ---------------- 7: brecha según el horizonte ----------------
+    gk = pd.read_parquet(C.RES_MODELO / "fisico_costo_minimo.parquet")
+    gk = gk[(gk.red == "AP") & (gk.curva == "base")].groupby(["empresa", "k", "t"], as_index=False)[["km_rep", "km"]].sum()
+    ks = np.array(sorted(gk.k.unique()))
+    periodos = [(1, 10, "2026-2035"), (11, 20, "2036-2045"), (21, 35, "2046-2060"), (36, 50, "2061-2075"), (51, 75, "2076-2100")]
+    filas_h = []
+    for e in C.EMPRESAS:
+        k50 = float(keqH[50][e]); kg = ks[np.argmin(np.abs(np.log(ks) - np.log(k50)))]
+        x = gk[(gk.empresa == e) & (gk.k == kg)].sort_values("t")
+        tasa = 100 * x.km_rep.values / x.km.iloc[0]
+        fila = {"empresa": e, "k_grilla": kg}
+        fila.update({f"brecha_{h}": float(keqH[h][e] / (cF0 / cr.xs("AP", level="red")[e])) for h in C.HORIZONTES})
+        fila.update({f"tasa_{lab}": float(tasa[(x.t.values >= a) & (x.t.values <= b)].mean()) for a, b, lab in periodos})
+        filas_h.append(fila)
+    pd.DataFrame(filas_h).to_csv(C.RES_MODELO / "sens_horizonte.csv", index=False)
+
     tor = pd.DataFrame(filas, columns=["parametro", "brecha_baja", "brecha_alta"])
     tor["base"] = brecha()
     tor.to_csv(C.RES_MODELO / "sens_tornado.csv", index=False)
@@ -156,13 +190,14 @@ if __name__ == "__main__":
     plt = estilo_figuras()
     coma = lambda v: f"{v:.1f}".replace(".", ",")
     t = tor.assign(rango=lambda x: np.log(x.brecha_alta / x.brecha_baja)).sort_values("rango").reset_index(drop=True)
-    fig, ax = plt.subplots(figsize=(7.2, 3.9))
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
     b0 = t.base.iloc[0]
     for i, rw in enumerate(t.itertuples()):
         es_agua = rw.parametro.startswith("Agua")
+        es_todos = rw.parametro.startswith("Todos")
         # El agua no está en el caso base: su barra va de f = 1 a f = 0,1, sin anclarse al caso base
         lo, hi = (rw.brecha_baja, rw.brecha_alta) if es_agua else (min(rw.brecha_baja, b0), max(rw.brecha_alta, b0))
-        ax.barh(i, hi - lo, left=lo, color="#9bb7d4" if es_agua else "#3b6ea5", height=0.55,
+        ax.barh(i, hi - lo, left=lo, color="#9bb7d4" if es_agua else ("#1f3f66" if es_todos else "#3b6ea5"), height=0.55,
                 hatch="///" if es_agua else None, edgecolor="#3b6ea5" if es_agua else None, lw=0)
         txt = f"{coma(rw.brecha_baja)} – {coma(rw.brecha_alta)}"
         ax.text(max(hi, b0) * 1.08, i, txt, va="center", fontsize=7.5, color="#333333")
@@ -186,4 +221,6 @@ if __name__ == "__main__":
     print(vr[vr.escenario.isin(["sin_reposicion", "promedio_riesgo", "tarifario", "necesidad_75", "necesidad_suavizada"])].round(2).to_string(index=False))
     print(comp.round(1).to_string())
     print(tor.round(2).to_string(index=False))
+    print(sc.round(2).to_string())
+    print(pd.read_csv(C.RES_MODELO / "sens_horizonte.csv").round(2).to_string(index=False))
     print(f"listo en {time.time() - t0:.0f} s")

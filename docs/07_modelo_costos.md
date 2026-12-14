@@ -163,5 +163,13 @@ Revisión de diciembre de 2026 (detalle en `docs/09_limitaciones_y_hoja_de_ruta.
   paga el día completo.
 - **Sin ρ:** el equilibrio para la tasa observada cambia poco (mediana AP 25,7 → 25,1 veces); para el 1,33 % baja 6–24 %.
 - **Valor residual:** baja el VP del tarifario 17 % (35 años), 7 % (50) y 1,5 % (75); no cambia el orden.
-- **Tornado (F7_4):** los supuestos del modelo dejan la brecha mediana AP entre 11 y 47 veces; solo el agua perdida
+- **Tornado (F7_4):** cada supuesto por separado deja la brecha mediana AP entre 11 y 47 veces; solo el agua perdida
   valorada a la tarifa puede llevarla bajo 1.
+- **Todos los supuestos a la vez (`sens_combinado.csv`):** rotura de 75 UF + multa media + compensación de día completo,
+  reponer 30 % más barato, curva alta, r = 4,2 % y sin ρ. La brecha baja a 1,6 (1,2 a 4,6 según la empresa): sigue sobre
+  1, pero cerca. Con agua perdida f = 0,1 valorada a la tarifa, la mediana baja a 0,75 (tres de cinco empresas bajo 1).
+- **Horizonte (`sens_horizonte.csv`):** el horizonte no cambia el óptimo, solo el periodo en que se promedia su
+  reposición. Como el óptimo repone a saltos y en años distintos según la empresa, la brecha no es monótona con el
+  horizonte (mediana 23,5 / 25,7 / 23,2 a 35 / 50 / 75 años).
+- **Criterio C** se presenta en el informe como "envejecimiento de la red": mide edad, no condición, y su costo no se
+  valoriza.

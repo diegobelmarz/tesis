@@ -71,7 +71,7 @@ Cada script de Python también se puede correr solo (botón ▷ de VS Code) o po
 | 03.6 | `03_modelo_costos/06_proyeccion_externa.py` | Formato estándar de proyección; valoriza proyecciones de otros modelos | `proyeccion_estandar.csv` |
 | 03.7 | `03_modelo_costos/07_exportar_dashboards.py` | Datos de los dashboards | `05_dashboards/datos/` |
 | 03.8 | `03_modelo_costos/08_costos_evitados.py` | Agua perdida y cortes: valores de equilibrio (m³ y cliente-hora) | `costos_evitados_*.csv` |
-| 03.9 | `03_modelo_costos/09_sensibilidades.py` | Equilibrio sin ρ y con 4,2 %, valor residual, compensación Ley 19.496 y tornado | `sens_*.csv`, `F7_4_tornado.png` |
+| 03.9 | `03_modelo_costos/09_sensibilidades.py` | Equilibrio sin ρ y con 4,2 %, valor residual, compensación Ley 19.496, escenario combinado, brecha por horizonte y tornado | `sens_*.csv`, `F7_4_tornado.png` |
 | 04 | `04_analisis/fase0` … `fase7_costos`, `teleinspeccion` | Tablas y figuras de cada capítulo del informe (`04_analisis/README.md`) | `resultados/analisis/` |
 
 ## Dashboards
